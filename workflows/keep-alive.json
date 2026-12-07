@@ -1,0 +1,80 @@
+{
+  "name": "License Lookup: Keep-alive",
+  "nodes": [
+    {
+      "id": "7b27b8d9-d6fa-4ade-8ef8-24f3d36e7861",
+      "name": "Every Day 9am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8c38c9ea-e70b-4bef-9f09-35a4e47f8972",
+      "name": "Read One State",
+      "notes": "Why HTTP: the Supabase node sends the key as a Bearer token, which Supabase's new secret keys do not accept. One tiny read counts as database activity so the free project is not paused.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "position": [
+        240,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://YOUR-PROJECT-REF.supabase.co/rest/v1/states?select=code&limit=1",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      }
+    },
+    {
+      "id": "9d49dafb-f81a-4cf0-a01a-46a5f58f0a83",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -160
+      ],
+      "parameters": {
+        "width": 560,
+        "height": 300,
+        "content": "## License Lookup: Keep-alive\nReads one row from Supabase states every day so the free project is not paused for inactivity.\n\nWhy daily, not weekly: Supabase's Project Pausing doc (checked 2026-12-01) says free projects with low activity over 7 days get paused and that \"a few user requests to the database each day\" is typically enough. A weekly ping could fall short.\n\nFailures go to the ClickConvrt error alert.\n\n**Changes**\n- 2026-12-01: Created (WP1)."
+      }
+    }
+  ],
+  "connections": {
+    "Every Day 9am": {
+      "main": [
+        [
+          {
+            "node": "Read One State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "errorWorkflow": "YOUR-ERROR-WORKFLOW-ID",
+    "executionOrder": "v1",
+    "availableInMCP": true
+  }
+}

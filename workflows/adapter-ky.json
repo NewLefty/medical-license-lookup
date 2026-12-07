@@ -1,0 +1,258 @@
+{
+  "name": "License Lookup: Adapter KY",
+  "nodes": [
+    {
+      "id": "9063f4ca-4f63-4d93-87cd-08823e47fb21",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [0, 300],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            { "name": "state", "type": "string" },
+            { "name": "last_name", "type": "string" },
+            { "name": "first_name", "type": "string" },
+            { "name": "license_number", "type": "string" },
+            { "name": "city", "type": "string" },
+            { "name": "limit", "type": "number" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5215ff51-33b8-43a8-94bc-05c85fb4f250",
+      "name": "Clean Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 300],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            { "id": "40d67cf7-63fa-459a-8f4a-37327c63ce96", "name": "state", "type": "string", "value": "={{ String($json.state ?? '').trim().toUpperCase() }}" },
+            { "id": "15011203-730b-421f-bd5d-78313ffcb4e9", "name": "last_name", "type": "string", "value": "={{ String($json.last_name ?? '').trim().replace(/\\s+/g, ' ') }}" },
+            { "id": "c14ce195-26d1-4fc2-8283-04358c8bfd30", "name": "first_name", "type": "string", "value": "={{ String($json.first_name ?? '').trim() }}" },
+            { "id": "8a630a33-5fb6-4498-a1c8-5c1df6fb1f29", "name": "license_number", "type": "string", "value": "={{ String($json.license_number ?? '').trim() }}" },
+            { "id": "cbbfc1ab-2fb6-477b-9e96-b6bfb65dd70f", "name": "city", "type": "string", "value": "={{ String($json.city ?? '').trim() }}" },
+            { "id": "4628acd2-5ef4-4515-a299-88d6cdd0e4c7", "name": "limit", "type": "number", "value": "={{ ($json.limit === null || $json.limit === undefined || $json.limit === '') ? 25 : Number($json.limit) }}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "056eae7a-54f0-4e82-82d8-8eb9b3f3d5f0",
+      "name": "Input Invalid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [440, 300],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "combinator": "or",
+          "conditions": [
+            { "id": "b7e6ec33-4b39-4bdb-b833-ef0155dca164", "leftValue": "={{ $json.last_name + $json.license_number }}", "rightValue": "", "operator": { "type": "string", "operation": "empty", "singleValue": true } },
+            { "id": "b560e889-8bd7-42c8-8f65-059a4a5e4c02", "leftValue": "={{ $json.state }}", "rightValue": "KY", "operator": { "type": "string", "operation": "notEquals" } },
+            { "id": "38bb535e-60b0-4597-8aa2-7e88fb8648d4", "leftValue": "={{ $json.last_name }}", "rightValue": "^([A-Za-z][A-Za-z' .-]{0,49})?$", "operator": { "type": "string", "operation": "notRegex" } },
+            { "id": "bb5b091c-e3ce-4fa9-9fbc-1a6cc92fd0ef", "leftValue": "={{ $json.first_name }}", "rightValue": "^([A-Za-z][A-Za-z' .-]{0,49})?$", "operator": { "type": "string", "operation": "notRegex" } },
+            { "id": "72399534-823d-4db7-856b-429326b6dabe", "leftValue": "={{ $json.city }}", "rightValue": "^([A-Za-z][A-Za-z' .-]{0,49})?$", "operator": { "type": "string", "operation": "notRegex" } },
+            { "id": "c0c3ef28-6cea-40c3-9f89-32476eb927eb", "leftValue": "={{ $json.license_number }}", "rightValue": "^([A-Za-z0-9-]{1,20})?$", "operator": { "type": "string", "operation": "notRegex" } },
+            { "id": "11fc35ce-3025-48fa-b2e6-29cbb2ea95a3", "leftValue": "={{ Number.isInteger($json.limit) && $json.limit >= 1 && $json.limit <= 200 }}", "rightValue": "", "operator": { "type": "boolean", "operation": "false", "singleValue": true } }
+          ]
+        }
+      }
+    },
+    {
+      "id": "19793393-afdb-4887-88f4-88af3e7e1c4c",
+      "name": "Return Bad Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [700, 80],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"ok\": false,\n  \"results\": [],\n  \"error\": \"bad_input\",\n  \"error_detail\": \"Need state KY and a last name or license number. Names and city may use letters, spaces, hyphens, apostrophes and periods. License numbers are letters, digits and hyphens. Limit must be a whole number from 1 to 200.\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "60c00dc2-fc6e-4d79-a1e8-a5c1570199d7",
+      "name": "Get License List",
+      "notes": "Why HTTP: no Kentucky node exists. One GET returns full details for every match. Last name is matched as a prefix by the site, so the exact match happens in Build Results.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "position": [700, 400],
+      "parameters": {
+        "method": "GET",
+        "url": "https://web1.ky.gov/GenSearch/LicenseList.aspx",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "AGY", "value": "5" },
+            { "name": "FLD1", "value": "={{ $json.license_number ? '' : $json.last_name }}" },
+            { "name": "FLD2", "value": "={{ $json.license_number }}" },
+            { "name": "FLD3", "value": "0" },
+            { "name": "FLD4", "value": "0" }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "User-Agent", "value": "LicenseLookupDemo/1.0" }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": { "response": { "fullResponse": true, "neverError": true, "responseFormat": "text" } }
+        }
+      }
+    },
+    {
+      "id": "69153b5d-e89a-406e-b78f-db9fae27dd35",
+      "name": "Classify Page",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [920, 380],
+      "parameters": {
+        "mode": "rules",
+        "options": { "fallbackOutput": "extra", "renameFallbackOutput": "parse failed" },
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "blocked",
+              "conditions": {
+                "options": { "version": 2, "leftValue": "", "caseSensitive": true, "typeValidation": "loose" },
+                "combinator": "and",
+                "conditions": [
+                  { "id": "33bf8a4c-e786-49f7-8bf5-499d9166eb16", "leftValue": "={{ [403, 429].includes($json.statusCode) || /captcha|cf-chl|cf-mitigated|just a moment|access denied|incapsula|are you a robot|challenge-platform|verify you are human/i.test(String($json.data ?? '')) }}", "rightValue": "", "operator": { "type": "boolean", "operation": "true", "singleValue": true } }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "source down",
+              "conditions": {
+                "options": { "version": 2, "leftValue": "", "caseSensitive": true, "typeValidation": "loose" },
+                "combinator": "and",
+                "conditions": [
+                  { "id": "259d38c7-2211-4ee3-a9e2-4dd6088aab8e", "leftValue": "={{ $json.statusCode }}", "rightValue": 200, "operator": { "type": "number", "operation": "notEquals" } }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "ok",
+              "conditions": {
+                "options": { "version": 2, "leftValue": "", "caseSensitive": true, "typeValidation": "loose" },
+                "combinator": "and",
+                "conditions": [
+                  { "id": "01bcfea0-1696-4b15-b950-624c5e198e84", "leftValue": "={{ String($json.data ?? '') }}", "rightValue": "Search Criterion", "operator": { "type": "string", "operation": "contains" } }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e5f62d8d-5f99-4fd1-9830-16c07497d837",
+      "name": "Return Blocked",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1160, 140],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"results\": [],\n  \"error\": \"blocked\",\n  \"error_detail\": {{ JSON.stringify('Kentucky site returned a challenge or block page (HTTP ' + $json.statusCode + '). Stopped without retrying.') }}\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "9437740b-3b08-4a0f-b561-5fdb5455d9ec",
+      "name": "Return Source Down",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1160, 320],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"results\": [],\n  \"error\": \"source_down\",\n  \"error_detail\": {{ JSON.stringify($json.statusCode ? 'Kentucky site answered HTTP ' + $json.statusCode : 'Could not reach the Kentucky site: ' + ($json.error?.message ?? $json.error ?? 'no response')) }}\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0f954e8a-c16d-426b-bc80-69b9df8a4115",
+      "name": "Return Parse Failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1160, 720],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"ok\": false,\n  \"results\": [],\n  \"error\": \"parse_failed\",\n  \"error_detail\": \"Kentucky page loaded but did not look like a license list (no Search Criterion line). The page layout may have changed.\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "2d2d7f99-5aab-4652-a729-3990f10b1a84",
+      "name": "Extract Fields",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [1160, 520],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "sourceData": "json",
+        "dataPropertyName": "data",
+        "extractionValues": {
+          "values": [
+            { "key": "labels", "cssSelector": "div.cols2-col1", "returnValue": "text", "returnArray": true },
+            { "key": "values", "cssSelector": "div.cols2-col2", "returnValue": "html", "returnArray": true }
+          ]
+        },
+        "options": { "trimValues": true }
+      }
+    },
+    {
+      "id": "aba9cbb8-f548-4224-a799-4995c3122fcc",
+      "name": "Build Results",
+      "notesInFlow": true,
+      "notes": "Why Code: the page is one flat list of label/value rows for every doctor. No native node groups that into one record per doctor or splits 'First Middle Last Jr. M.D.' into parts. Match, sort and limit sit here too so a no-match search still returns one item (Filter and Limit stop the run at zero items).",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1380, 520],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const input = $('Clean Input').first().json;\nconst page = $input.first().json;\nconst labels = page.labels || [];\nconst values = page.values || [];\n\nconst clean = (h) => String(h ?? '')\n  .replace(/<br\\s*\\/?>/gi, ' ')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&nbsp;?/gi, ' ')\n  .replace(/&amp;/gi, '&')\n  .replace(/\\s+/g, ' ')\n  .trim();\nconst isoDate = (s) => {\n  const m = String(s ?? '').match(/(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);\n  return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : null;\n};\n\n// 1. Group the flat label/value rows into one object per doctor. Each doctor starts at \"Name\".\nconst groups = [];\nlabels.forEach((label, i) => {\n  const key = clean(label).replace(/[*:]/g, '').trim();\n  if (key === 'Name') groups.push({ text: {}, html: {} });\n  const g = groups[groups.length - 1];\n  if (!g || !key) return;\n  g.html[key] = String(values[i] ?? '');\n  g.text[key] = clean(values[i]).split(' *')[0].trim();\n});\n\n// 2. Split \"First Middle Last Jr. M.D.\" into parts.\nconst SUFFIX = /^(jr|sr|ii|iii|iv|v|md|do)\\.?$/i;\nconst wanted = input.last_name.toLowerCase().split(' ').filter(Boolean);\nconst splitName = (raw) => {\n  const tokens = raw.split(' ').filter(Boolean);\n  let degree = null;\n  const tail = tokens[tokens.length - 1] || '';\n  if (/^M\\.?D\\.?$/i.test(tail)) { degree = 'MD'; tokens.pop(); }\n  else if (/^D\\.?O\\.?$/i.test(tail)) { degree = 'DO'; tokens.pop(); }\n  const full = tokens.join(' ');\n  const core = [...tokens];\n  while (core.length > 2 && SUFFIX.test(core[core.length - 1])) core.pop();\n  let lastLen = 1;\n  if (wanted.length > 1 && core.length > wanted.length &&\n      core.slice(-wanted.length).join(' ').toLowerCase() === wanted.join(' ')) lastLen = wanted.length;\n  if (core.length < 2) return { degree, full, first: null, middle: null, last: core[0] ?? null };\n  return { degree, full, first: core[0], middle: core.slice(1, -lastLen).join(' ') || null, last: core.slice(-lastLen).join(' ') };\n};\n\nconst normStatus = (s) => {\n  const t = s.toLowerCase();\n  if (t.includes('revok')) return 'Revoked';\n  if (t.includes('suspend')) return 'Suspended';\n  if (t.includes('probation')) return 'Probation';\n  if (t.includes('inactive')) return 'Inactive';\n  if (t.includes('expired') || t.includes('lapsed')) return 'Expired';\n  if (t.startsWith('active')) return 'Active';\n  return 'Other';\n};\n\nconst records = groups.map(({ text, html }) => {\n  const n = splitName(text['Name'] || '');\n  const place = (text['City, State, Zip'] || '').match(/^(.*?)\\s+([A-Z]{2})\\s+(\\d{5})(?:-\\d{4})?$/);\n  const county = text['Practice County'] || '';\n  const action = text['Board Action'] || '';\n  const orders = [...(html['Board Action'] || '').matchAll(/href=\"([^\"]+\\.pdf)\"/gi)].map((m) => m[1]);\n  const statusRaw = text['Status'] || '';\n  const lic = text['License'] || '';\n  return {\n    state: 'KY',\n    full_name: n.full || null,\n    first_name: n.first,\n    middle_name: n.middle,\n    last_name: n.last,\n    license_number: lic || null,\n    profession: 'Physician',\n    license_type: statusRaw.replace(/^(in)?active\\s+/i, '') || null,\n    degree: n.degree,\n    status: normStatus(statusRaw),\n    status_raw: statusRaw || null,\n    issue_date: isoDate(text['Year Licensed in KY']),\n    expiration_date: isoDate(text['Expiration']),\n    last_renewed_date: null,\n    obtained_by: null,\n    city: place ? place[1] : null,\n    addr_state: place ? place[2] : null,\n    zip: place ? place[3] : null,\n    county: /^(out of state|none\\/retired|none)?$/i.test(county) ? null : county,\n    discipline: !action ? 'unknown' : /^none$/i.test(action) ? 'no' : 'yes',\n    discipline_note: !action || /^none$/i.test(action) ? null : [action, ...orders].join(' '),\n    source_url: `https://web1.ky.gov/GenSearch/LicenseList.aspx?AGY=5&FLD1=&FLD2=${encodeURIComponent(lic)}&FLD3=0&FLD4=0`,\n    source_method: 'search_page',\n    raw: text,\n  };\n});\n\n// 3. Match (last name exact, first name prefix, city exact), sort Active first then name, cap at limit.\nconst first = input.first_name.toLowerCase();\nconst city = input.city.toLowerCase();\nconst results = records\n  .filter((r) => input.license_number\n    ? r.license_number === input.license_number\n    : (r.last_name || '').toLowerCase() === input.last_name.toLowerCase()\n      && (!first || (r.first_name || '').toLowerCase().startsWith(first))\n      && (!city || (r.city || '').toLowerCase() === city))\n  .sort((a, b) => (a.status === 'Active' ? 0 : 1) - (b.status === 'Active' ? 0 : 1)\n    || (a.last_name || '').localeCompare(b.last_name || '')\n    || (a.first_name || '').localeCompare(b.first_name || ''))\n  .slice(0, input.limit);\n\nreturn [{ json: { results, rows_on_page: records.length } }];"
+      }
+    },
+    {
+      "id": "b9b5c7cf-28e4-46a1-8010-175aa4fb4e17",
+      "name": "Return Results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [1600, 520],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": true,\n  \"results\": {{ JSON.stringify($json.results) }},\n  \"error\": null,\n  \"error_detail\": null\n}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": { "main": [[{ "node": "Clean Input", "type": "main", "index": 0 }]] },
+    "Clean Input": { "main": [[{ "node": "Input Invalid?", "type": "main", "index": 0 }]] },
+    "Input Invalid?": { "main": [[{ "node": "Return Bad Input", "type": "main", "index": 0 }], [{ "node": "Get License List", "type": "main", "index": 0 }]] },
+    "Get License List": { "main": [[{ "node": "Classify Page", "type": "main", "index": 0 }], [{ "node": "Return Source Down", "type": "main", "index": 0 }]] },
+    "Classify Page": { "main": [[{ "node": "Return Blocked", "type": "main", "index": 0 }], [{ "node": "Return Source Down", "type": "main", "index": 0 }], [{ "node": "Extract Fields", "type": "main", "index": 0 }], [{ "node": "Return Parse Failed", "type": "main", "index": 0 }]] },
+    "Extract Fields": { "main": [[{ "node": "Build Results", "type": "main", "index": 0 }]] },
+    "Build Results": { "main": [[{ "node": "Return Results", "type": "main", "index": 0 }]] }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "executionOrder": "v1",
+    "availableInMCP": true
+  }
+}

@@ -1,0 +1,154 @@
+/* ClickConvrt design tokens: refresh of clickconvrt.com (8 routes captured October 10, 2026, capture/capture.json)
+   toward a modern broadsheet: newspaper structure outside, live data inside.
+   Feel from semafor.com (nameplate, datelines, column rules) and every.to (a mono word set inside a serif headline).
+   Fonts: Newsreader (headlines, deks, body, labels, captions), Courier Prime (numbers, the headline word, buttons, status, kickers, nav).
+   v1.1 (October 16, 2026): Blueprint blue replaces the Tailwind blue, Courier Prime replaces JetBrains Mono, supporting text moves to the serif, 13px floor, nothing blinks.
+   v1.4 (October 31, 2026): the editorial site layer from the approved redesign mockup: hero and section headline scale, light hairlines instead of boxes and beige panels,
+   160px section rhythm on a 12-column grid, the square serif button, platform chips, slim sticky header, paper grain, soft shadows for code-built visuals.
+   Local files: assets/fonts/ (Latin-subset woff2 loaded by components.css @font-face; the TTFs stay for video and decks).
+   Tags: [kept] unchanged from the live site · [adapted] the brand's value, changed in value or role · [new] from the direction or invented */
+
+:root {
+  color-scheme: light;
+
+  /* Ground */
+  --cc-paper: #f7f4ef;  /* page ground everywhere: newsprint [kept] */
+  --cc-paper-deep: #ece6da;  /* sidebars, exhibits, input fields: the boxed story on the page [new] */
+  --cc-white: #ffffff;  /* text on teal fills only: hover states (5.95:1) [kept] */
+  --cc-ink: #0a0a0a;  /* headlines and body on paper (18.05:1); full-bleed ink sections [kept] */
+
+  /* Brand */
+  --cc-blue: #1f4f9e;  /* Blueprint, the spot color: headline payoff words, big numerals, links, the active nav bar; any size on paper (7.17:1) and paper-deep (6.33:1), 2.52:1 apart from ink [adapted] */
+  --cc-blue-deep: var(--cc-blue);  /* alias kept for existing pages: Blueprint already passes at small sizes, so there is one blue [adapted] */
+  --cc-blue-bright: #8db4f0;  /* Blueprint lifted for ink sections (9.35:1) [adapted] */
+  --cc-teal: #077069;  /* the signal color: live markers, good status on paper (5.42:1), white on teal 5.95:1 [adapted] */
+  --cc-teal-bright: #2bb3a9;  /* teal on ink: cursor, stats and kickers in ink sections (7.66:1) [adapted] */
+
+  /* Text */
+  --cc-body: #1a1a1a;  /* long-form body copy on paper (15.86:1) [kept] */
+  --cc-muted: #555555;  /* deks in small sizes, captions, bylines, source lines on paper (6.80:1) and paper-deep (6.00:1) [kept] */
+  --cc-on-ink: #f7f4ef;  /* headlines and body on ink (18.05:1) [kept] */
+  --cc-muted-on-ink: #a3a3a3;  /* captions and source lines on ink (7.85:1); replaces seven cream alpha steps [adapted] */
+
+  /* Line */
+  --cc-rule: #0a0a0a;  /* structural hairlines and double rules: survives print [kept] */
+  --cc-rule-soft: #c9c1b3;  /* dotted column rules and row dividers; decorative, never the only separator of meaning [new] */
+  --cc-rule-on-ink: #333333;  /* hairlines inside ink sections [adapted] */
+  --cc-hair: rgba(10, 10, 10, 0.14);  /* the v1.4 hairline: section heads, tiles, chips, FAQ rows, figure frames on paper; decorative, never the only separator of meaning [new] */
+  --cc-hair-strong: rgba(10, 10, 10, 0.28);  /* a hairline under the pointer: tile hover, link underline at rest is 0.35 ink [new] */
+  --cc-hair-on-ink: rgba(247, 244, 239, 0.16);  /* the v1.4 hairline inside ink sections: the pinned path frame, terms columns, leak rows [new] */
+
+  /* Status */
+  --cc-critical: #b91c1c;  /* critical findings, errors on paper (5.90:1) [adapted] */
+  --cc-critical-on-ink: #ff6b5e;  /* critical on ink (7.09:1) [new] */
+  --cc-warn: #8a5a00;  /* warnings, mid audit scores, the score ring on paper (5.40:1) [adapted] */
+  --cc-warn-on-ink: #f5c542;  /* warnings on ink (12.21:1) [new] */
+  --cc-good: var(--cc-teal);  /* passing checks, resolved findings [adapted] */
+  --cc-info: var(--cc-blue-deep);  /* paid or recommended items in audit reports [adapted] */
+
+  /* Type families */
+  --cc-font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;  /* headlines, deks, body, pull quotes, labels, kickers, nav, dates, status, the wordmark [v1.3] */
+  --cc-font-mono: 'Courier Prime', 'Courier New', Courier, monospace;  /* the newsroom typewriter: numbers, the headline word, buttons, short tags only [v1.3] */
+
+  /* Type scale: desktop sizes; display classes clamp down on phones */
+  --cc-text-masthead: 104px;  /* the wordmark set as a nameplate on covers and the reference page [new] */
+  --cc-text-display: 84px;  /* h1: one per page [adapted] */
+  --cc-text-h2: 56px;  /* section headlines [adapted] */
+  --cc-text-h3: 30px;  /* story headlines inside columns [adapted] */
+  --cc-text-h4: 22px;  /* small story heads, FAQ questions, card titles [adapted] */
+  --cc-text-dek: 24px;  /* the italic line under a headline [new] */
+  --cc-text-lede: 21px;  /* first paragraph of a story, hero sub-copy [new] */
+  --cc-text-body: 19px;  /* body copy: Newsreader's text optical size reads best at 18px+ [new] */
+  --cc-text-small: 16px;  /* captions, footnotes, list items in dense columns [new] */
+  --cc-text-stat: 64px;  /* mono numerals in stat tiles and bands [adapted] */
+  --cc-text-label: 15px;  /* serif semibold kickers, labels, status, dates [v1.3] */
+  --cc-text-micro: 13px;  /* the floor: datelines and the smallest type; nothing on any page is set smaller [adapted] */
+  --cc-text-caption: 15px;  /* serif supporting text: stat labels, captions, source lines, table headers, bylines [new] */
+  --cc-text-hero: 96px;  /* v1.4 hero headline, one per page, clamps to 44px on phones [new; 156px until the Oct 31 rescale] */
+  --cc-text-section: 56px;  /* v1.4 section headline and the page-size hero, clamps to 32px on phones [new; was 84px] */
+  --cc-text-title: 28px;  /* v1.4 tile and split titles, clamps to 22px on phones [new; was 32px] */
+  --cc-text-pull: 72px;  /* v1.4 pull quote, clamps to 34px on phones [new; was 120px] */
+  --cc-text-closing: 112px;  /* v1.4 closing line ("Let's talk."), clamps to 52px on phones [new; was 184px] */
+  --cc-text-eyebrow: 13px;  /* v1.4 uppercase eyebrow over section heads and the hero dateline, serif 600 [new] */
+  --cc-text-intro: 22px;  /* v1.4 the one line under a section head, clamps to 19px [new] */
+
+  /* Weights */
+  --cc-weight-regular: 400;  /* body, deks, mono kickers, nav, dateline [new] */
+  --cc-weight-medium: 500;  /* serif only: pull quotes (Courier Prime has no 500) [adapted] */
+  --cc-weight-semibold: 600;  /* serif only: h3, h4, table headers, chips, standing heads [adapted] */
+  --cc-weight-bold: 700;  /* display and h2 headlines, the wordmark; mono numerals, the headline word, buttons, status [adapted] */
+
+  /* Tracking */
+  --cc-track-display: -0.025em;  /* display and h2 serif headlines [new] */
+  --cc-track-head: -0.01em;  /* h3 and h4 [new] */
+  --cc-track-label: 0.1em;  /* uppercase mono kickers, buttons, datelines [adapted] */
+  --cc-track-mono-word: -0.02em;  /* the mono headline word and big mono numerals: Courier Prime is wide, so only a touch of tightening [new] */
+  --cc-track-hero: -0.035em;  /* v1.4 hero headline: tight, the type does the work [new] */
+  --cc-track-section: -0.025em;  /* v1.4 section headlines and the pull quote [new] */
+  --cc-track-title: -0.015em;  /* v1.4 tile titles [new] */
+  --cc-track-eyebrow: 0.12em;  /* v1.4 uppercase eyebrows and the dateline bar [new] */
+
+  /* Leading */
+  --cc-leading-display: 0.98;  /* display and h2 [new] */
+  --cc-leading-head: 1.12;  /* h3, h4, pull quotes [new] */
+  --cc-leading-dek: 1.35;  /* deks and ledes [new] */
+  --cc-leading-body: 1.6;  /* body copy [new] */
+  --cc-leading-hero: 0.95;  /* v1.4 hero and closing headlines [new] */
+
+  /* Space [scale] [adapted]: 4px grid; columns pad at space-6, sections at space-24 desktop and space-16 phone */
+  --cc-space-1: 4px;
+  --cc-space-2: 8px;
+  --cc-space-3: 12px;
+  --cc-space-4: 16px;
+  --cc-space-6: 24px;
+  --cc-space-8: 32px;
+  --cc-space-12: 48px;
+  --cc-space-16: 64px;
+  --cc-space-24: 96px;
+  --cc-space-section: 112px;  /* v1.4 space between sections on desktop; .cc-band clamps it to 64px on phones [new; was 160px] */
+  --cc-space-head: 56px;  /* v1.4 gap under a section head before its content; clamps to 36px [new; was 88px] */
+
+  /* Layout */
+  --cc-page-max: 1240px;  /* outer page width, nameplate to colophon [adapted] */
+  --cc-measure: 64ch;  /* longest line of body copy [new] */
+  --cc-gutter: 24px;  /* column gap either side of a column rule [new] */
+  --cc-edge: 16px;  /* minimum side gutter on phones [new] */
+  --cc-page-wide: 1320px;  /* v1.4 outer width of the editorial site (.cc-frame) [new] */
+  --cc-gutter-fluid: clamp(16px, 4vw, 56px);  /* v1.4 side gutter of .cc-frame: 16px on phones, 56px wide [new] */
+  --cc-grid-gap: 24px;  /* v1.4 gap between the 12 columns of .cc-grid; tiles use space-4 [new] */
+  --cc-header-h: 68px;  /* v1.4 height of the slim sticky header (.cc-topbar) [new] */
+
+  /* Line widths */
+  --cc-line-hair: 1px;  /* hairlines, column rules, table rows [kept] */
+  --cc-line-heavy: 3px;  /* the thick half of the double rule, top of sidebars [new] */
+
+  /* Radius */
+  --cc-radius-0: 0px;  /* everything: square corners are the brand [kept] */
+  --cc-radius-1: 2px;  /* v1.4 buttons, chips, figure stages: a softened square, not a pill [new] */
+  --cc-radius-2: 3px;  /* v1.4 tiles [new] */
+
+  /* Depth: v1.4, for code-built visuals only (search ad, post, page, phone); text never casts a shadow */
+  --cc-shadow-soft: 0 20px 40px -28px rgba(10, 10, 10, 0.4);  /* the mocks: search ad, social post, landing page [new] */
+  --cc-shadow-lift: 0 28px 56px -32px rgba(10, 10, 10, 0.35);  /* a tile lifted under the pointer [new] */
+  --cc-shadow-device: 0 50px 80px -40px rgba(10, 10, 10, 0.55);  /* the phone frame [new] */
+  --cc-grain-opacity: 0.07;  /* paper grain overlay (.cc-grain), multiplied over everything [new] */
+
+  /* Web motion */
+  --cc-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);  /* rule draws, hover underlines [new] */
+  --cc-dur-fast: 160ms;  /* hovers, focus [new] */
+  --cc-dur-rule: 700ms;  /* a rule drawing across the column [new] */
+  --cc-dur-ticker: 48s;  /* one full results-ticker loop [new] */
+  --cc-dur-reveal: 900ms;  /* v1.4 fade-and-rise as a block scrolls in [new] */
+  --cc-reveal-stagger: 90ms;  /* v1.4 delay per item in a revealed group [new] */
+  --cc-dur-draw: 1400ms;  /* v1.4 the line over the steps drawing across [new] */
+  --cc-thread-stagger: 700ms;  /* v1.4 one text message after another in the phone thread [new] */
+  --cc-dur-swap: 450ms;  /* v1.4 the hero word swap, once [new] */
+  --cc-swap-reveal-delay: 700ms;  /* v1.4 a word swap set to trigger on reveal: the beat after it scrolls in [new] */
+
+  /* Video motion [new]: closed-form springs as stiffness/damping (motion-film skill: studio/lib/core.js) */
+  --cc-spring-ui: 320 30;  /* chips, kickers, stamps, the cursor arriving: ~0.8% overshoot */
+  --cc-spring-card: 170 26;  /* columns, sidebars, exhibits, camera: no overshoot */
+  --cc-spring-heavy: 120 24;  /* headlines, numerals, the wordmark: no overshoot */
+  --cc-word-stagger: 0.07s;  /* word-by-word serif headline build */
+  --cc-type-rate: 0.045s;  /* per character when a mono word types on */
+}

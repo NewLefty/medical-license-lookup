@@ -1,0 +1,434 @@
+{
+  "name": "License Lookup: Adapter Socrata",
+  "nodes": [
+    {
+      "id": "1e52f2ce-a09b-48af-a97c-8c86bd54f703",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "state",
+              "type": "string"
+            },
+            {
+              "name": "last_name",
+              "type": "string"
+            },
+            {
+              "name": "first_name",
+              "type": "string"
+            },
+            {
+              "name": "license_number",
+              "type": "string"
+            },
+            {
+              "name": "city",
+              "type": "string"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a2040eca-8e78-43f6-8f86-4764a33f5d4b",
+      "name": "State Config",
+      "notesInFlow": false,
+      "notes": "One entry per state: data set, physician filter, SoQL templates ({v} = cleaned input), sort order, license column and the board lookup page used as source_url.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"configs\": {\n    \"TX\": {\n      \"host\": \"data.texas.gov\",\n      \"dataset\": \"tm3v-pfq9\",\n      \"filter\": \"license_type='Physician License'\",\n      \"last_where\": \"upper(last_name)='{v}'\",\n      \"first_where\": \"upper(first_name) like '{v}%'\",\n      \"lic_where\": \"upper(license_number)='{v}'\",\n      \"city_where\": \"upper(practice_city)='{v}'\",\n      \"order\": \"case(currently_licensed='Y',0,true,1), last_name, first_name, license_number\",\n      \"license_col\": \"license_number\",\n      \"lookup_url\": \"https://profile.tmb.state.tx.us/\"\n    },\n    \"IL\": {\n      \"host\": \"data.illinois.gov\",\n      \"dataset\": \"pzzh-kp68\",\n      \"filter\": \"license_type='MEDICAL BOARD' AND description in ('LICENSED PHYSICIAN AND SURGEON','LICENSED OSTEOPATH','LICENSED OSTEOPATH/OBSTETRICIAN')\",\n      \"last_where\": \"upper(last_name)='{v}'\",\n      \"first_where\": \"upper(first_name) like '{v}%'\",\n      \"lic_where\": \"license_number='{v}'\",\n      \"city_where\": \"upper(city)='{v}'\",\n      \"order\": \"case(license_status like 'ACTIVE%',0,true,1), last_name, first_name, license_number\",\n      \"license_col\": \"license_number\",\n      \"lookup_url\": \"https://online-dfpr.micropact.com/lookup/licenselookup.aspx\"\n    },\n    \"WA\": {\n      \"host\": \"data.wa.gov\",\n      \"dataset\": \"qxh8-f4bd\",\n      \"filter\": \"credentialtype in ('Physician And Surgeon License','Osteopathic Physician & Surgeon License')\",\n      \"last_where\": \"upper(lastname)='{v}'\",\n      \"first_where\": \"upper(firstname) like '{v}%'\",\n      \"lic_where\": \"(upper(credentialnumber)='{v}' OR upper(credentialnumber) like '%.{v}')\",\n      \"city_where\": null,\n      \"order\": \"case(status like 'Active%' OR status like 'Retired Active%',0,true,1), lastname, firstname, credentialnumber\",\n      \"license_col\": \"credentialnumber\",\n      \"lookup_url\": \"https://wahelms.my.site.com/s/license-search\"\n    },\n    \"CO\": {\n      \"host\": \"data.colorado.gov\",\n      \"dataset\": \"7s5z-vewr\",\n      \"filter\": \"licensetype='DR'\",\n      \"last_where\": \"upper(lastname)='{v}'\",\n      \"first_where\": \"upper(firstname) like '{v}%'\",\n      \"lic_where\": \"upper(licensenumber)='{v}'\",\n      \"city_where\": \"upper(city)='{v}'\",\n      \"order\": \"case(licensestatusdescription like 'Active%',0,true,1), lastname, firstname, licensenumber\",\n      \"license_col\": \"licensenumber\",\n      \"lookup_url\": \"https://apps.colorado.gov/dora/licensing/Lookup/LicenseLookup.aspx\"\n    },\n    \"CT\": {\n      \"host\": \"data.ct.gov\",\n      \"dataset\": \"ngch-56tr\",\n      \"filter\": \"credential='Physician/Surgeon'\",\n      \"last_where\": \"(upper(name) like '% {v}' OR upper(name) like '% {v} JR' OR upper(name) like '% {v} JR.' OR upper(name) like '% {v} SR' OR upper(name) like '% {v} II' OR upper(name) like '% {v} III' OR upper(name) like '% {v} IV')\",\n      \"first_where\": \"upper(name) like '{v}%'\",\n      \"lic_where\": \"(credentialnumber='{v}' OR fullcredentialcode='1.{v}')\",\n      \"city_where\": \"upper(city)='{v}'\",\n      \"order\": \"case(status in ('ACTIVE','ACTIVE IN RENEWAL'),0,true,1), name, credentialnumber\",\n      \"license_col\": \"credentialnumber\",\n      \"lookup_url\": \"https://www.elicense.ct.gov/Lookup/LicenseLookup.aspx\"\n    }\n  }\n}",
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "848ccd24-46d2-4717-bda4-a26377014048",
+      "name": "Clean Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "state",
+              "value": "={{ String($json.state ?? '').trim().toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "last_name",
+              "value": "={{ String($json.last_name ?? '').trim().replace(/\\s+/g, ' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "first_name",
+              "value": "={{ String($json.first_name ?? '').trim().replace(/\\s+/g, ' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "c4",
+              "name": "license_number",
+              "value": "={{ String($json.license_number ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "c5",
+              "name": "city",
+              "value": "={{ String($json.city ?? '').trim().replace(/\\s+/g, ' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "c6",
+              "name": "limit",
+              "value": "={{ Math.min(Math.max(parseInt($json.limit, 10) || 25, 1), 100) }}",
+              "type": "number"
+            },
+            {
+              "id": "c7",
+              "name": "cfg",
+              "value": "={{ $json.configs[String($json.state ?? '').trim().toUpperCase()] ?? ({}) }}",
+              "type": "object"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "b5dfcb23-79e7-4583-b5e9-a3484ed70575",
+      "name": "Check and Build Query",
+      "notesInFlow": false,
+      "notes": "input_error is 'none' when the input is usable. Names are limited to letters, spaces, apostrophes, periods and hyphens, and apostrophes are doubled, so input cannot change the query.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "q1",
+              "name": "input_error",
+              "value": "={{ !$json.cfg.host ? 'State \"' + $json.state + '\" is not handled by this adapter. Use TX, IL, WA, CO or CT.' : (!$json.last_name && !$json.license_number) ? 'Give a last_name or a license_number.' : !(/^[A-Za-z' .-]{0,50}$/.test($json.last_name) && /^[A-Za-z' .-]{0,50}$/.test($json.first_name) && /^[A-Za-z' .-]{0,50}$/.test($json.city)) ? 'Names and city may use only letters, spaces, apostrophes, periods and hyphens, 50 characters at most.' : !/^[A-Za-z0-9.-]{0,30}$/.test($json.license_number) ? 'License number may use only letters, digits, periods and hyphens, 30 characters at most.' : 'none' }}",
+              "type": "string"
+            },
+            {
+              "id": "q2",
+              "name": "where",
+              "value": "={{ [$json.cfg.filter, $json.license_number ? $json.cfg.lic_where.replaceAll('{v}', $json.license_number.toUpperCase()) : $json.cfg.last_where.replaceAll('{v}', $json.last_name.toUpperCase().replaceAll(\"'\", \"''\")), !$json.license_number && $json.first_name ? $json.cfg.first_where.replaceAll('{v}', $json.first_name.toUpperCase().replaceAll(\"'\", \"''\")) : '', !$json.license_number && $json.city && $json.cfg.city_where ? $json.cfg.city_where.replaceAll('{v}', $json.city.toUpperCase().replaceAll(\"'\", \"''\")) : ''].filter(Boolean).join(' AND ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "562f9ad7-835c-46d2-8378-4876f6a6033f",
+      "name": "Input OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "i1",
+              "leftValue": "={{ $json.input_error }}",
+              "rightValue": "none",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "bea612b4-1108-4654-8594-e7930e629011",
+      "name": "Query State Open Data",
+      "notesInFlow": false,
+      "notes": "Why HTTP: n8n has no Socrata node, and the public SODA API needs no credentials. HTTP status codes are passed on so the next node can tell blocked from down. No app token: Socrata only throttles unauthenticated calls per IP (dev.socrata.com/docs/app-tokens, read 2026-12-01).",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://{{ $json.cfg.host }}/resource/{{ $json.cfg.dataset }}.json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "$where",
+              "value": "={{ $json.where }}"
+            },
+            {
+              "name": "$order",
+              "value": "={{ $json.cfg.order }}"
+            },
+            {
+              "name": "$limit",
+              "value": "={{ $json.limit }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LicenseLookupDemo/1.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "2785628b-1d33-4eb0-8057-f8050eeb3e5f",
+      "name": "Map to Standard Records",
+      "notesInFlow": true,
+      "notes": "Why Code: Switch + one Edit Fields per state considered. Five source layouts, two date formats, name splitting (CT gives one name field), keyword status rules and active-first sorting would take 8+ nodes of multi-statement expressions. Also tells blocked, down and unreadable responses apart.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const q = $('Check and Build Query').first().json;\nconst res = $input.first().json;\nconst body = res.body ?? res.data ?? '';\nconst text = typeof body === 'string' ? body : JSON.stringify(body);\nconst fail = (error, error_detail) => [{ json: { results: [], error, error_detail } }];\nconst challenge = /captcha|challenge|access denied|are you a robot|cf-chl/i.test(text);\n\nif (res.statusCode >= 400) {\n  return res.statusCode === 403 || challenge\n    ? fail('blocked', `The data portal refused the request (status ${res.statusCode})`)\n    : fail('source_down', `The data portal answered with status ${res.statusCode}`);\n}\n\nlet rows;\ntry {\n  rows = JSON.parse(text);\n} catch (e) {\n  return challenge\n    ? fail('blocked', 'The data portal sent a challenge page instead of data')\n    : fail('parse_failed', 'The data portal sent a response that is not JSON');\n}\nif (!Array.isArray(rows)) return fail('parse_failed', 'Expected a list of records from the data portal');\n\nconst s = v => (v === undefined || v === null || String(v).trim() === '') ? null : String(v).trim().replace(/\\s+/g, ' ');\nconst proper = v => s(v) && s(v).toLowerCase().replace(/(^|[\\s'-])([a-z])/g, (m, p, c) => p + c.toUpperCase());\nconst day = v => {\n  const t = s(v);\n  if (!t) return null;\n  let m = t.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);\n  if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = t.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);\n  return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : null;\n};\nconst degreeOf = v => /OSTEOPATH|\\bD\\.?\\s?O\\b/i.test(v || '') ? 'DO' : /MEDICAL DOCTOR|\\bM\\.?\\s?D\\b/i.test(v || '') ? 'MD' : null;\nconst statusOf = (raw, fallback) => {\n  const u = (raw || '').toUpperCase();\n  if (/REVOK/.test(u)) return 'Revoked';\n  if (/SUSPEN/.test(u)) return 'Suspended';\n  if (/PROBATION/.test(u)) return 'Probation';\n  if (/^(EXPIRED APPLICATION|PENDING|DENIED|APPLIED|APPROVED)/.test(u)) return 'Other';\n  if (/EXPIRED|NOT RENEWED|LAPSED|NON-RENEWAL|DID NOT RENEW|REFUSE TO RENEW/.test(u)) return 'Expired';\n  if (/^(ACTIVE|RETIRED ACTIVE|LICENSE ISSUED|TEXAS LICENSE ISSUED)/.test(u)) return 'Active';\n  if (/INACTIVE|NOT ACTIVE|RETIRED|SURRENDER|RELINQUISH|CANCEL|DECEASED|TERMINATED|CLOSED|INOPERATIVE/.test(u)) return 'Inactive';\n  return fallback;\n};\nconst SUFFIX = /^(JR|SR|II|III|IV|V)\\.?$/i;\nconst splitFirst = v => { const t = (s(v) || '').split(' '); return [t[0] || null, t.slice(1).join(' ') || null]; };\nconst yesNo = v => /^(Y|YES)$/i.test(s(v) || '') ? 'yes' : /^(N|NO)$/i.test(s(v) || '') ? 'no' : 'unknown';\nconst joinNote = parts => parts.map(s).filter(Boolean).join(' - ').slice(0, 300) || null;\n\nconst map = {\n  TX: r => {\n    const [first, middle] = splitFirst(r.first_name);\n    const ls = s(r.license_status), ds = s(r.disciplinary_status);\n    return {\n      first, middle, last: r.last_name, suffix: null, license_type: r.license_type, degree: degreeOf(r.degree),\n      status_raw: [s(r.registration_status), ls && ls !== 'NONE' ? ls : null].filter(Boolean).join(' / '),\n      fallback: r.currently_licensed === 'Y' ? 'Active' : 'Inactive',\n      issue: r.license_issue_date, exp: r.license_expiration_date, renewed: null,\n      city: r.practice_city, st: r.practice_state, zip: r.practice_zip, county: null,\n      discipline: !ds ? 'unknown' : (ds === 'NONE' || ds === 'COMPLAINT DISMISSED') ? 'no' : 'yes',\n      note: joinNote([ds !== 'NONE' ? ds : null, r.current_board_action_description]), url: null,\n    };\n  },\n  IL: r => {\n    const [first, rest] = splitFirst(r.first_name);\n    return {\n      first, middle: s(r.middle) || rest, last: r.last_name,\n      suffix: (s(r.suffix) || '').split(' ').filter(t => SUFFIX.test(t)).join(' '),\n      license_type: r.description, degree: degreeOf(`${r.title || ''} ${r.suffix || ''} ${r.description || ''}`),\n      status_raw: r.license_status, fallback: 'Other',\n      issue: r.original_issue_date, exp: r.expiration_date, renewed: null,\n      city: r.city, st: r.state, zip: r.zip, county: r.county,\n      discipline: yesNo(r.ever_disciplined), note: joinNote([r.action, r.discipline_reason]), url: null,\n    };\n  },\n  WA: r => ({\n    first: r.firstname, middle: r.middlename, last: r.lastname, suffix: null,\n    license_type: r.credentialtype, degree: /OSTEOPATH/i.test(r.credentialtype || '') ? 'DO' : 'MD',\n    status_raw: r.status, fallback: 'Other',\n    issue: r.firstissuedate, exp: r.expirationdate, renewed: r.lastissuedate,\n    city: null, st: null, zip: null, county: null,\n    discipline: yesNo(r.actiontaken), note: null, url: null,\n  }),\n  CO: r => ({\n    first: r.firstname, middle: r.middlename, last: r.lastname, suffix: null,\n    license_type: r.licensetype, degree: degreeOf(r.degrees),\n    status_raw: r.licensestatusdescription, fallback: 'Other',\n    issue: r.licensefirstissuedate, exp: r.licenseexpirationdate, renewed: r.licenselastreneweddate,\n    city: r.city, st: r.state, zip: r.mailzipcode, county: null,\n    discipline: (s(r.casenumber) || s(r.programaction)) ? 'yes' : 'no',\n    note: joinNote([r.programaction, s(r.disciplineeffectivedate) && `effective ${r.disciplineeffectivedate}`]),\n    url: r.linktoverifylicense && r.linktoverifylicense.url,\n  }),\n  CT: r => {\n    const t = (s(r.name) || '').toUpperCase().split(' ');\n    const suffix = [];\n    while (t.length > 2 && SUFFIX.test(t[t.length - 1])) suffix.unshift(t.pop());\n    const want = q.license_number ? [] : q.last_name.toUpperCase().split(' ');\n    const n = want.length && t.length > want.length && t.slice(-want.length).join(' ') === want.join(' ') ? want.length : 1;\n    const reason = s(r.statusreason);\n    const disc = /PRIOR DISCIPLINE|REVOKED|SUSPENDED|PROBATION/.test(reason || '');\n    return {\n      first: t[0], middle: t.slice(1, t.length - n).join(' '), last: t.slice(-n).join(' '), suffix: suffix.join(' '),\n      license_type: r.credential, degree: null,\n      status_raw: [s(r.status), reason && reason !== 'CURRENT' ? reason : null].filter(Boolean).join(' - '),\n      fallback: 'Other',\n      issue: r.issuedate, exp: r.expirationdate, renewed: null,\n      city: r.city, st: r.state, zip: r.zip, county: null,\n      discipline: disc ? 'yes' : 'unknown', note: disc ? reason : null, url: null,\n    };\n  },\n};\n\nconst results = rows.map(r => {\n  const m = map[q.state](r);\n  const first = proper(m.first), middle = proper(m.middle), last = proper(m.last);\n  const suffix = s(m.suffix) && s(m.suffix).replace(/\\b(JR|SR)\\b/gi, x => x[0].toUpperCase() + x[1].toLowerCase());\n  const status_raw = s(m.status_raw);\n  return {\n    state: q.state,\n    full_name: [first, middle, last, suffix].filter(Boolean).join(' ') || null,\n    first_name: first, middle_name: middle, last_name: last,\n    license_number: s(r[q.cfg.license_col]),\n    profession: 'Physician',\n    license_type: s(m.license_type),\n    degree: m.degree,\n    status: statusOf(status_raw, m.fallback),\n    status_raw,\n    issue_date: day(m.issue), expiration_date: day(m.exp), last_renewed_date: day(m.renewed),\n    obtained_by: null,\n    city: proper(m.city), addr_state: s(m.st) && s(m.st).toUpperCase(), zip: s(m.zip) && s(m.zip).replace(/^(\\d{5})(\\d{4})$/, '$1-$2'), county: proper(m.county),\n    discipline: m.discipline, discipline_note: m.note,\n    source_url: s(m.url) || q.cfg.lookup_url,\n    source_method: 'open_data',\n    raw: r,\n  };\n});\n\nresults.sort((a, b) => ((a.status === 'Active' ? 0 : 1) - (b.status === 'Active' ? 0 : 1))\n  || (a.last_name || '').localeCompare(b.last_name || '')\n  || (a.first_name || '').localeCompare(b.first_name || ''));\n\nreturn [{ json: { results: results.slice(0, q.limit), error: null, error_detail: null } }];\n"
+      }
+    },
+    {
+      "id": "8f7f0f74-411f-4812-ab90-7c83d863cb3c",
+      "name": "Return Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1540,
+        100
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": {{ !$json.error }},\n  \"results\": {{ JSON.stringify($json.results) }},\n  \"error\": {{ JSON.stringify($json.error) }},\n  \"error_detail\": {{ JSON.stringify($json.error_detail) }}\n}",
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "c82dc252-d33a-4176-99a8-b3e7dfcf0e0a",
+      "name": "Return Source Down",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1320,
+        320
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"results\": [],\n  \"error\": \"source_down\",\n  \"error_detail\": {{ JSON.stringify(('The state data portal did not answer: ' + ($json.error?.message || $json.message || 'no response')).slice(0, 300)) }}\n}",
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "8bcf39db-4f61-4d5d-8f20-9369e606dff0",
+      "name": "Return Bad Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1100,
+        460
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"results\": [],\n  \"error\": \"bad_input\",\n  \"error_detail\": {{ JSON.stringify($json.input_error || 'The input could not be checked.') }}\n}",
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "988bfcfe-5747-4008-9557-8c680ecbb109",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "parameters": {
+        "content": "## License Lookup: Adapter Socrata\nLooks up physician licenses for **TX, IL, WA, CO and CT** in each state's public open data set (Socrata SODA API). Public data, no credentials. One request per lookup, User-Agent LicenseLookupDemo/1.0.\n\n**Inputs** (Define below): state, last_name, first_name, license_number, city, limit (default 25, max 100). When license_number is given the search is by number only. City is ignored for WA (its data set has no address).\n\n**Matching:** last name exact (any case), first name as a prefix, active licenses first, then by last name.\n\n**Returns** one item: ok, results (standard license records), error (null, bad_input, source_down, blocked or parse_failed), error_detail.\n\n**Add a state:** one entry in State Config plus one mapper in Map to Standard Records.\n\n**Changes**\n- 2026-12-01: Built for the License Lookup Demo (WP2a).",
+        "height": 520,
+        "width": 620,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "State Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "State Config": {
+      "main": [
+        [
+          {
+            "node": "Clean Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Input": {
+      "main": [
+        [
+          {
+            "node": "Check and Build Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check and Build Query": {
+      "main": [
+        [
+          {
+            "node": "Input OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input OK?": {
+      "main": [
+        [
+          {
+            "node": "Query State Open Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Bad Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query State Open Data": {
+      "main": [
+        [
+          {
+            "node": "Map to Standard Records",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Source Down",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map to Standard Records": {
+      "main": [
+        [
+          {
+            "node": "Return Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "meta": {
+    "exportedFrom": "n8n workflow YOUR-SOCRATA-ADAPTER-WORKFLOW-ID",
+    "exportedOn": "2026-12-01",
+    "note": "Credentials stripped (this workflow uses none)."
+  }
+}

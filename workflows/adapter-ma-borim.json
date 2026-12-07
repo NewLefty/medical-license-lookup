@@ -1,0 +1,853 @@
+{
+  "name": "License Lookup: Adapter MA BORIM",
+  "nodes": [
+    {
+      "id": "n01",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "state",
+              "type": "string"
+            },
+            {
+              "name": "last_name",
+              "type": "string"
+            },
+            {
+              "name": "first_name",
+              "type": "string"
+            },
+            {
+              "name": "license_number",
+              "type": "string"
+            },
+            {
+              "name": "city",
+              "type": "string"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "n02",
+      "name": "Clean Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1",
+              "name": "state",
+              "value": "={{ String($json.state ?? '').trim().toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "c2",
+              "name": "last_name",
+              "value": "={{ String($json.last_name ?? '').trim().replace(/\\s+/g, ' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "c3",
+              "name": "first_name",
+              "value": "={{ String($json.first_name ?? '').trim().replace(/\\s+/g, ' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "c4",
+              "name": "license_number",
+              "value": "={{ String($json.license_number ?? '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "c5",
+              "name": "city",
+              "value": "={{ String($json.city ?? '').trim().replace(/\\s+/g, ' ') }}",
+              "type": "string"
+            },
+            {
+              "id": "c6",
+              "name": "limit",
+              "value": "={{ Math.min(Math.max(parseInt($json.limit, 10) || 25, 1), 100) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      }
+    },
+    {
+      "id": "n03",
+      "name": "Check Input and Build Request",
+      "notes": "input_error is 'none' when the input is usable. Builds the exact request body the Find My Doctor page sends. licenseMetaId 1 = Physician Full License (GET /search/get-metadata, read 2026-12-01). The service matches names as 'contains', so the adapter filters exact last name and first-name prefix afterwards.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "q1",
+              "name": "input_error",
+              "value": "={{ $json.state !== 'MA' ? 'State \"' + $json.state + '\" is not handled by this adapter. Use MA.' : (!$json.last_name && !$json.license_number) ? 'Give a last_name or a license_number.' : (($json.last_name && !/^[A-Za-z][A-Za-z' .-]{1,49}$/.test($json.last_name)) || !/^[A-Za-z' .-]{0,50}$/.test($json.first_name) || !/^[A-Za-z' .-]{0,50}$/.test($json.city)) ? 'Names and city may use only letters, spaces, apostrophes, periods and hyphens (last name: 2 to 50 characters, starting with a letter).' : !/^[0-9]{0,10}$/.test($json.license_number) ? 'Massachusetts license numbers are digits only, 10 at most.' : 'none' }}",
+              "type": "string"
+            },
+            {
+              "id": "q2",
+              "name": "request_body",
+              "value": "={{ $json.license_number ? { licenseMetaId: 1, licenseNumber: $json.license_number, showOnlyAuthorizedForHerbalTherapy: false, searchType: 'BY_LICENSE_NUMBER' } : { licenseMetaId: 1, firstName: $json.first_name, lastName: $json.last_name, specialties: [], cities: [], showOnlyAuthorizedForHerbalTherapy: false, searchType: 'BY_PHYSICIAN_NAME' } }}",
+              "type": "object"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "n04",
+      "name": "Input OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "i1",
+              "leftValue": "={{ $json.input_error }}",
+              "rightValue": "none",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n05",
+      "name": "Search BORIM",
+      "notes": "Why HTTP: n8n has no node for the Massachusetts board. This is the public JSON service behind findmydoctor.mass.gov; no credentials. One POST per lookup, no retry, to keep traffic minimal on an undocumented service. Status codes are passed on so the next node can tell blocked from down.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueErrorOutput",
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.medboard.mass.gov/api-public/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LicenseLookupDemo/1.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request_body) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "n06",
+      "name": "Read Search Results",
+      "notes": "Why Code: Switch + Edit Fields considered. Telling blocked, down and unreadable answers apart, splitting one full-name field (suffixes, multi-word surnames), parsing 'City ST ZIP', converting UTC timestamps to Massachusetts dates, keyword status rules, exact-name filtering and active-first sorting would take 8+ nodes of multi-statement expressions.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const q = $('Check Input and Build Request').first().json;\nconst res = $input.first().json;\nconst body = res.body ?? res.data ?? '';\nconst text = typeof body === 'string' ? body : JSON.stringify(body);\nconst out = (error, error_detail, rows = []) => [{ json: { error, error_detail, rows } }];\nconst challenge = /captcha|challenge-platform|cf-chl|just a moment|attention required|access denied|are you a robot|cf-turnstile|request rejected/i.test(text);\nconst code = Number(res.statusCode) || 0;\n\nif (code === 403 || (code >= 400 && challenge)) return out('blocked', `The BORIM search service refused the request (status ${code}). Stopped without retrying.`);\nif (code === 400 || code === 404 || code === 422) return out('parse_failed', `The BORIM search service rejected the request format (status ${code}). The service may have changed.`);\nif (code >= 400 || code < 200) return out('source_down', `The BORIM search service answered with status ${code}`);\n\nlet parsed;\ntry {\n  parsed = typeof body === 'string' ? JSON.parse(body) : body;\n} catch (e) {\n  return challenge\n    ? out('blocked', 'The BORIM search service sent a challenge page instead of data. Stopped without retrying.')\n    : out('parse_failed', 'The BORIM search service sent a response that is not JSON');\n}\nconst data = parsed?.results?.data;\nif (!Array.isArray(data)) return out('parse_failed', 'Expected results.data to be a list in the BORIM response');\n\nconst s = v => (v === undefined || v === null || String(v).trim() === '') ? null : String(v).trim().replace(/\\s+/g, ' ');\nconst proper = v => s(v) && s(v).toLowerCase().replace(/(^|[\\s'-])([a-z])/g, (m, p, c) => p + c.toUpperCase());\nconst fix = v => s(v) && (s(v) === s(v).toUpperCase() || s(v) === s(v).toLowerCase()) ? proper(v) : s(v);\nconst day = v => {\n  const t = s(v);\n  if (!t) return null;\n  const d = DateTime.fromISO(t, { zone: 'utc' });\n  return d.isValid ? d.setZone('America/New_York').toISODate() : null;\n};\nconst degreeOf = v => /^D\\.?\\s?O\\.?$/i.test(s(v) || '') ? 'DO' : /\\bM\\.?\\s?D\\b/i.test(s(v) || '') ? 'MD' : null;\nconst statusOf = raw => {\n  const u = (raw || '').toUpperCase();\n  if (/REVOK/.test(u)) return 'Revoked';\n  if (/SUSPEN/.test(u)) return 'Suspended';\n  if (/PROBATION/.test(u)) return 'Probation';\n  if (/LAPSED|EXPIRED/.test(u)) return 'Expired';\n  if (/^ACTIVE/.test(u)) return 'Active';\n  if (/INACTIVE|RETIRED|RESIGN|SURRENDER|DECEASED|CANCEL/.test(u)) return 'Inactive';\n  return 'Other';\n};\nconst SUFFIX = /^(JR|SR|II|III|IV|V)\\.?$/i;\nconst lic = v => (s(v) || '').toUpperCase().replace(/^0+/, '');\nconst want = q.license_number ? [] : q.last_name.toUpperCase().split(' ');\n\nconst results = [];\nfor (const r of data) {\n  if (q.license_number && lic(r.licenseNumber) !== lic(q.license_number)) continue;\n  const t = (s(r.fullName) || '').replace(/,/g, ' ').split(' ').filter(Boolean);\n  const suffix = [];\n  while (t.length > 2 && SUFFIX.test(t[t.length - 1])) suffix.unshift(t.pop());\n  const up = t.map(x => x.toUpperCase());\n  const n = want.length ? (up.length > want.length && up.slice(-want.length).join(' ') === want.join(' ') ? want.length : 0) : 1;\n  if (!n || t.length < 2) continue;\n  const first = fix(t[0]), middle = fix(t.slice(1, t.length - n).join(' ')), last = fix(t.slice(-n).join(' '));\n  if (q.first_name && !first.toUpperCase().startsWith(q.first_name.toUpperCase())) continue;\n  const a = (s(r.businessAddress) || '').match(/^(.*\\S)\\s+([A-Z]{2})\\s+(\\d{5})(\\d{4})?$/);\n  const city = a ? fix(a[1]) : null;\n  if (q.city && (city || '').toUpperCase() !== q.city.toUpperCase()) continue;\n  const status_raw = s(r.profileStatus);\n  results.push({\n    state: 'MA',\n    full_name: s(r.fullName),\n    first_name: first, middle_name: middle, last_name: last,\n    license_number: s(r.licenseNumber),\n    profession: 'Physician',\n    license_type: s(r.licenseMetaName),\n    degree: degreeOf(r.degree),\n    status: statusOf(status_raw),\n    status_raw,\n    issue_date: day(r.originalDate), expiration_date: day(r.expirationDate), last_renewed_date: day(r.startDate),\n    obtained_by: null,\n    city, addr_state: a ? a[2] : null, zip: a ? (a[4] ? `${a[3]}-${a[4]}` : a[3]) : null, county: null,\n    discipline: 'unknown', discipline_note: null,\n    source_url: `https://findmydoctor.mass.gov/profiles/${encodeURIComponent(s(r.licenseNumber) || '')}`,\n    source_method: 'search_page',\n    raw: r,\n  });\n}\n\nresults.sort((x, y) => ((x.status === 'Active' ? 0 : 1) - (y.status === 'Active' ? 0 : 1))\n  || (x.last_name || '').localeCompare(y.last_name || '')\n  || (x.first_name || '').localeCompare(y.first_name || ''));\n\nreturn out(null, null, results.slice(0, q.limit).map((r, i) => ({ ...r, fetch_profile: i < 5 })));\n"
+      }
+    },
+    {
+      "id": "n07",
+      "name": "Route Search Result",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1320,
+        100
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ !!$json.error }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "error"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r2",
+                    "leftValue": "={{ $json.rows }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "array",
+                      "operation": "empty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "no match"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r3",
+                    "leftValue": "={{ $json.rows }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "array",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "matches"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n08",
+      "name": "Return Search Error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        -100
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: false, results: [], error: $json.error, error_detail: $json.error_detail } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "n09",
+      "name": "Return No Match",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1540,
+        60
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: true, results: [], error: null, error_detail: null } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "n10",
+      "name": "Split Records",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        240
+      ],
+      "parameters": {
+        "fieldToSplitOut": "rows",
+        "options": {}
+      }
+    },
+    {
+      "id": "n11",
+      "name": "Open Profile?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "p1",
+              "leftValue": "={{ $json.fetch_profile }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n12",
+      "name": "Wait 1s Before Profiles",
+      "webhookId": "51d37984-fd02-4b1b-90f9-1882ceb92063",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        140
+      ],
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "n13",
+      "name": "Get Profile",
+      "notes": "Why HTTP: n8n has no node for the Massachusetts board. Opens the public profile only for the first 5 records (discipline lives there). Batching sends one request every 1.1 seconds. A failed profile leaves discipline as unknown.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        2200,
+        140
+      ],
+      "parameters": {
+        "url": "=https://api.medboard.mass.gov/api-public/search/physician-profiles/{{ encodeURIComponent($json.license_number) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LicenseLookupDemo/1.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          },
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "n14",
+      "name": "Any Profile Blocked?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b1",
+              "leftValue": "={{ $('Get Profile').all().some(r => r.json.statusCode === 403 || (typeof r.json.body === 'string' && /captcha|challenge-platform|cf-chl|just a moment|attention required|access denied|are you a robot|cf-turnstile|request rejected/i.test(r.json.body))) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n15",
+      "name": "Return Blocked",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "executeOnce": false,
+      "position": [
+        2860,
+        40
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: false, results: [], error: 'blocked', error_detail: 'The BORIM profile service sent a block or challenge page (status ' + ($json.statusCode ?? 'n/a') + '). Stopped without retrying.' } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "n16",
+      "name": "Add Discipline",
+      "notes": "Discipline is yes when any of the profile's four discipline lists (Massachusetts board, other state boards, health care facilities, criminal) has an entry, no when all are empty, unknown when the profile could not be read.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2640,
+        220
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ...$('Split Records').item.json, discipline: ($json.statusCode === 200 && $json.body?.disciplinaryAndCriminalActions && typeof $json.body?.disciplinaryAndCriminalActions === 'object') ? (Object.values($json.body?.disciplinaryAndCriminalActions).some(x => Array.isArray(x) && x.length) ? 'yes' : 'no') : 'unknown', discipline_note: ($json.body?.disciplinaryAndCriminalActions && typeof $json.body?.disciplinaryAndCriminalActions === 'object') ? ([...($json.body?.disciplinaryAndCriminalActions.inStateBoardDisciplines ?? []).map(x => 'MA board action ' + (x.actionDate ?? 'date not given') + ': ' + (x.actionList ?? 'see profile')), $json.body?.disciplinaryAndCriminalActions.outOfStateBoardDisciplines?.length ? $json.body?.disciplinaryAndCriminalActions.outOfStateBoardDisciplines.length + ' out-of-state board action(s)' : null, $json.body?.disciplinaryAndCriminalActions.healthcareFacilityDisciplines?.length ? $json.body?.disciplinaryAndCriminalActions.healthcareFacilityDisciplines.length + ' health care facility discipline report(s)' : null, $json.body?.disciplinaryAndCriminalActions.criminalConvictionsDisciplines?.length ? $json.body?.disciplinaryAndCriminalActions.criminalConvictionsDisciplines.length + ' criminal conviction record(s)' : null].filter(Boolean).join('; ').slice(0, 300) || null) : null } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "n17",
+      "name": "Collect Records",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2860,
+        300
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "n18",
+      "name": "Collect Results",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3080,
+        300
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "results",
+        "include": "allFieldsExcept",
+        "fieldsToExclude": "fetch_profile",
+        "options": {}
+      }
+    },
+    {
+      "id": "n19",
+      "name": "Return Results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3300,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: true, results: $json.results, error: null, error_detail: null } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "n20",
+      "name": "Return Bad Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        420
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: false, results: [], error: 'bad_input', error_detail: $json.input_error || 'The input could not be checked.' } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "n21",
+      "name": "Return Source Down",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: false, results: [], error: 'source_down', error_detail: ('The BORIM search service did not answer: ' + ($json.error?.message || $json.message || 'no response')).slice(0, 300) } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "n22",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -420
+      ],
+      "parameters": {
+        "width": 700,
+        "height": 560,
+        "color": 4,
+        "content": "## License Lookup: Adapter MA BORIM\nLooks up Massachusetts physician licenses (Physician Full License) through the public JSON service behind **findmydoctor.mass.gov** (Board of Registration in Medicine). No credentials. User-Agent LicenseLookupDemo/1.0.\n\n**Traffic:** one search POST per lookup, then at most 5 profile GETs (one every 1.1 s) for the discipline flag. No retries. A 403 or challenge page returns `blocked` and stops.\n\n**Inputs** (Define below): state (MA), last_name, first_name, license_number, city, limit (default 25, max 100). When license_number is given the search is by number only.\n\n**Matching:** last name exact (any case), first name as a prefix, city exact on the business address. Active first, then by last name.\n\n**Returns** one item: ok, results (standard license records), error (null, bad_input, blocked, source_down or parse_failed), error_detail.\n\n**Discipline:** yes / no from the profile for the first 5 records, unknown for the rest.\n\n**Changes**\n- 2026-12-01: Built for the License Lookup Demo (WP2c)."
+      }
+    },
+    {
+      "id": "n23",
+      "name": "Keep One Item",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        40
+      ],
+      "parameters": {
+        "maxItems": 1
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Clean Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Input": {
+      "main": [
+        [
+          {
+            "node": "Check Input and Build Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Input and Build Request": {
+      "main": [
+        [
+          {
+            "node": "Input OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input OK?": {
+      "main": [
+        [
+          {
+            "node": "Search BORIM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Bad Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search BORIM": {
+      "main": [
+        [
+          {
+            "node": "Read Search Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Source Down",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Search Results": {
+      "main": [
+        [
+          {
+            "node": "Route Search Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Search Result": {
+      "main": [
+        [
+          {
+            "node": "Return Search Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return No Match",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Split Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Records": {
+      "main": [
+        [
+          {
+            "node": "Open Profile?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open Profile?": {
+      "main": [
+        [
+          {
+            "node": "Wait 1s Before Profiles",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect Records",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wait 1s Before Profiles": {
+      "main": [
+        [
+          {
+            "node": "Get Profile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Profile": {
+      "main": [
+        [
+          {
+            "node": "Any Profile Blocked?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Profile Blocked?": {
+      "main": [
+        [
+          {
+            "node": "Keep One Item",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add Discipline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Discipline": {
+      "main": [
+        [
+          {
+            "node": "Collect Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Records": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Results": {
+      "main": [
+        [
+          {
+            "node": "Return Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep One Item": {
+      "main": [
+        [
+          {
+            "node": "Return Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "meta": {
+    "exportedFrom": "n8n workflow YOUR-MA-BORIM-ADAPTER-WORKFLOW-ID",
+    "exportedOn": "2026-12-01",
+    "note": "Credentials stripped (this workflow uses none)."
+  }
+}

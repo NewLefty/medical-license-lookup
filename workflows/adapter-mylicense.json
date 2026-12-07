@@ -1,0 +1,1476 @@
+{
+  "name": "License Lookup: Adapter mylicense",
+  "nodes": [
+    {
+      "id": "e293ed96-86e5-4735-909c-140f625b412d",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "state",
+              "type": "string"
+            },
+            {
+              "name": "last_name",
+              "type": "string"
+            },
+            {
+              "name": "first_name",
+              "type": "string"
+            },
+            {
+              "name": "license_number",
+              "type": "string"
+            },
+            {
+              "name": "city",
+              "type": "string"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "02e12cc8-c4f4-4fca-b5d9-b9a2cf1e8441",
+      "name": "Check input",
+      "notesInFlow": false,
+      "notes": "Why Code: IF + Edit Fields considered. Seven input rules, each with its own message, would need seven IF/Set pairs; this one node also holds the per-state config (base URL, profession value, physician license types).",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const i = $input.first().json;\nconst s = v => String(v ?? '').trim().replace(/\\s+/g, ' ');\n\n// Per-state config. Detail-page field IDs live in the 'Read IN detail' and 'Read NJ detail' nodes.\nconst CONFIG = {\n  IN: {\n    base: 'https://mylicense.in.gov/EVerification/',\n    search_path: 'Search.aspx',\n    profession: 'Medical Licensing Board',\n    name_format: 'last_first',\n    md_types: ['Physician', 'Provisional Physician'],\n    do_types: ['Osteopathic Physician', 'Provisional Osteopathic Physician'],\n    other_types: ['International Trained Physician']\n  },\n  NJ: {\n    base: 'https://newjersey.mylicense.com/verification/',\n    search_path: 'Search.aspx?facility=N',\n    profession: 'Medical Examiners',\n    name_format: 'first_last',\n    md_types: ['Medical Doctor', 'Medical Doctor by IMLCC'],\n    do_types: ['Doctor of Osteopathic Medicine', 'Doctor of Osteopathy by IMLCC'],\n    other_types: ['INTL Physician Temporary License']\n  }\n};\n\nconst state = s(i.state).toUpperCase();\nconst license_number = s(i.license_number).toUpperCase();\n// A license-number search ignores the name and city fields.\nconst last_name = license_number ? '' : s(i.last_name);\nconst first_name = license_number ? '' : s(i.first_name);\nconst city = license_number ? '' : s(i.city);\nconst limitGiven = i.limit !== null && i.limit !== undefined && i.limit !== '';\nconst limit = limitGiven ? Number(i.limit) : 25;\nconst NAME = /^[A-Za-z][A-Za-z' .-]*$/;\n\nlet input_error = '';\nif (!CONFIG[state]) input_error = 'state must be IN or NJ for this adapter';\nelse if (!license_number && !last_name) input_error = 'last_name or license_number is required';\nelse if (license_number && !/^[A-Z0-9-]{2,20}$/.test(license_number)) input_error = 'license_number must be 2 to 20 letters, digits or hyphens';\nelse if (!license_number && (last_name.length < 2 || last_name.length > 50 || !NAME.test(last_name))) input_error = 'last_name must be 2 to 50 letters (spaces, hyphens, apostrophes and periods allowed)';\nelse if (first_name && (first_name.length > 50 || !NAME.test(first_name))) input_error = 'first_name may contain only letters, spaces, hyphens, apostrophes and periods';\nelse if (city && (city.length < 2 || city.length > 50 || !NAME.test(city))) input_error = 'city must be 2 to 50 letters';\nelse if (!Number.isInteger(limit) || limit < 1 || limit > 100) input_error = 'limit must be a whole number from 1 to 100';\n\nreturn [{ json: { state, last_name, first_name, license_number, city, limit, config: CONFIG[state] ?? null, input_error } }];"
+      }
+    },
+    {
+      "id": "e3cfed80-de1a-4770-bb1f-6f786df78612",
+      "name": "Input OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "31595bf1-2ce1-4360-8b91-23e13949ccff",
+              "leftValue": "={{ $json.input_error }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d39e8c6c-b527-445e-b137-4e206c15798b",
+      "name": "Return bad_input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "executeOnce": true,
+      "position": [
+        660,
+        -300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: false, results: [], error: 'bad_input', error_detail: $json.input_error } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "67e1e6ac-b3dc-4275-90c0-9bc46a9de8f1",
+      "name": "GET search page",
+      "notes": "Why HTTP: no n8n node exists for state license sites.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $json.config.base + $json.config.search_path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LicenseLookupDemo/1.0"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "60f5644b-e9c1-450b-8fe3-f67a52825ada",
+      "name": "Check search page",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "246d81f8-cccd-4672-ad09-04a35e6b3331",
+                    "leftValue": "={{ $json.statusCode === 403 || /challenge-platform|cf-chl|Just a moment\\.\\.\\.|Attention Required|g-recaptcha|hcaptcha|cf-turnstile/i.test(String($json.data ?? '')) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "blocked"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7259713c-18a2-4b65-b856-13ffe865b32f",
+                    "leftValue": "={{ $json.statusCode === 200 && String($json.data ?? '').includes('__VIEWSTATE') }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ok"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "failed"
+        }
+      }
+    },
+    {
+      "id": "b925c772-f4ff-4320-b3d5-7359baf61d67",
+      "name": "Read form tokens",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "sourceData": "json",
+        "dataPropertyName": "data",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "viewstate",
+              "cssSelector": "#__VIEWSTATE",
+              "returnValue": "attribute",
+              "attribute": "value"
+            },
+            {
+              "key": "viewstategenerator",
+              "cssSelector": "#__VIEWSTATEGENERATOR",
+              "returnValue": "attribute",
+              "attribute": "value"
+            },
+            {
+              "key": "eventvalidation",
+              "cssSelector": "#__EVENTVALIDATION",
+              "returnValue": "attribute",
+              "attribute": "value"
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true
+        }
+      }
+    },
+    {
+      "id": "e512d438-b377-40c1-aead-02cc7cdd0df1",
+      "name": "Wait 1s before search",
+      "webhookId": "2942ed3b-ebd3-4abd-9558-301566d9cbe7",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        0
+      ],
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "d6e10423-9b07-45b4-abf1-ef46f6ed6b5d",
+      "name": "POST search",
+      "notes": "Why HTTP: no n8n node exists for state license sites. Sends the full cookie string from the search page and the search inputs from the caller. Recaptcha1 is the form's own empty hidden field; no CAPTCHA loads on this site.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        1540,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Check input').first().json.config.base + $('Check input').first().json.config.search_path }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LicenseLookupDemo/1.0"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ [].concat($('GET search page').first().json.headers?.['set-cookie'] ?? []).map(c => String(c).split(';')[0]).join('; ') }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "__EVENTTARGET",
+              "value": ""
+            },
+            {
+              "name": "__EVENTARGUMENT",
+              "value": ""
+            },
+            {
+              "name": "__LASTFOCUS",
+              "value": ""
+            },
+            {
+              "name": "__VIEWSTATE",
+              "value": "={{ $('Read form tokens').first().json.viewstate }}"
+            },
+            {
+              "name": "__VIEWSTATEGENERATOR",
+              "value": "={{ $('Read form tokens').first().json.viewstategenerator }}"
+            },
+            {
+              "name": "__EVENTVALIDATION",
+              "value": "={{ $('Read form tokens').first().json.eventvalidation }}"
+            },
+            {
+              "name": "t_web_lookup__profession_name",
+              "value": "={{ $('Check input').first().json.config.profession }}"
+            },
+            {
+              "name": "t_web_lookup__license_type_name",
+              "value": ""
+            },
+            {
+              "name": "t_web_lookup__first_name",
+              "value": "={{ $('Check input').first().json.first_name }}"
+            },
+            {
+              "name": "t_web_lookup__last_name",
+              "value": "={{ $('Check input').first().json.last_name }}"
+            },
+            {
+              "name": "t_web_lookup__license_no",
+              "value": "={{ $('Check input').first().json.license_number }}"
+            },
+            {
+              "name": "t_web_lookup__addr_city",
+              "value": "={{ $('Check input').first().json.city }}"
+            },
+            {
+              "name": "t_web_lookup__attribute_type_name",
+              "value": ""
+            },
+            {
+              "name": "t_web_lookup__addr_state",
+              "value": ""
+            },
+            {
+              "name": "t_web_lookup__license_status_name",
+              "value": ""
+            },
+            {
+              "name": "t_web_lookup__addr_county",
+              "value": ""
+            },
+            {
+              "name": "t_web_lookup__doing_business_as",
+              "value": ""
+            },
+            {
+              "name": "t_web_lookup__addr_zipcode",
+              "value": ""
+            },
+            {
+              "name": "Recaptcha1",
+              "value": ""
+            },
+            {
+              "name": "sch_button",
+              "value": "Search"
+            }
+          ]
+        },
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "6bd2811a-cd68-4cb1-a2f8-10576fd1a41d",
+      "name": "Check search post",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1760,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9e46ddef-ec01-41a1-a59b-d76aae6d0f20",
+                    "leftValue": "={{ $json.statusCode === 403 || /challenge-platform|cf-chl|Just a moment\\.\\.\\.|Attention Required|g-recaptcha|hcaptcha|cf-turnstile/i.test(String($json.data ?? '')) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "blocked"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3c1141ec-54e3-459e-be54-f43ad30d2245",
+                    "leftValue": "={{ $json.statusCode === 302 && String($json.headers?.location ?? '').includes('SearchResults') }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ok"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "failed"
+        }
+      }
+    },
+    {
+      "id": "04d42213-438c-47bb-b21a-4a686e9ecfbb",
+      "name": "Wait 1s before results",
+      "webhookId": "16876a54-2239-4243-8af4-218d1dcdcc6c",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        0
+      ],
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "bde6c029-b5fe-4ef9-87a3-7aaec0d5a380",
+      "name": "GET results page",
+      "notes": "Why HTTP: no n8n node exists for state license sites. Reads page 1 of the results grid (up to 40 rows).",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        2200,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $('Check input').first().json.config.base + 'SearchResults.aspx' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LicenseLookupDemo/1.0"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ [].concat($('GET search page').first().json.headers?.['set-cookie'] ?? []).map(c => String(c).split(';')[0]).join('; ') }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "6962109d-bc8b-4476-8a09-02daf7cffc60",
+      "name": "Check results page",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2420,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "da366bde-8440-479d-be34-366b1c25a258",
+                    "leftValue": "={{ $json.statusCode === 403 || /challenge-platform|cf-chl|Just a moment\\.\\.\\.|Attention Required|g-recaptcha|hcaptcha|cf-turnstile/i.test(String($json.data ?? '')) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "blocked"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f4d9f973-94fe-4eef-8b85-16b4ea0de7b3",
+                    "leftValue": "={{ $json.statusCode === 200 && String($json.data ?? '').includes('datagrid_results') }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ok"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "failed"
+        }
+      }
+    },
+    {
+      "id": "8c1870b0-25ef-490b-b85b-1f231f14e546",
+      "name": "Parse results grid",
+      "notes": "Why Code: HTML node considered. Each grid row holds a nested table and the two states use different column layouts, so the HTML node's flat lists cannot be put back into rows. This node also applies the matching rules (physician license types only, exact last name, first-name prefix, exact license number), sorts active first then by name, and caps at limit.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const input = $('Check input').first().json;\nconst cfg = input.config;\nconst res = $input.first().json;\nconst html = String(res.data ?? res.body ?? '');\n\nconst clean = t => t.replace(/&nbsp;/g, ' ').replace(/&#39;/g, \"'\").replace(/&quot;/g, '\"').replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim();\nconst proper = t => t ? t.toLowerCase().replace(/(^|[\\s'-])\\S/g, c => c.toUpperCase()) : null;\nconst up = t => (t ?? '').toUpperCase();\nconst isSuffix = t => /^(JR|SR|II|III|IV|V)\\.?$/i.test(t);\nconst normStatus = raw => {\n  const r = raw.toLowerCase();\n  if (r.includes('probation')) return 'Probation';\n  if (r.includes('revok')) return 'Revoked';\n  if (r.includes('suspend')) return 'Suspended';\n  if (r.includes('inactive')) return 'Inactive';\n  if (r.includes('expired') || r.includes('lapsed')) return 'Expired';\n  if (r.startsWith('active')) return 'Active';\n  return 'Other';\n};\nconst degreeOf = type => cfg.md_types.includes(type) ? 'MD' : cfg.do_types.includes(type) ? 'DO' : null;\nconst physicianTypes = [...cfg.md_types, ...cfg.do_types, ...cfg.other_types];\nconst byNumber = Boolean(input.license_number);\nconst lastWords = byNumber ? 1 : input.last_name.split(' ').length;\n\nconst records = [];\nconst rowRe = /href=\"Details\\.aspx\\?result=([^\"]+)\"[^>]*>([^<]*)<\\/a>[\\s\\S]*?<\\/table>\\s*<\\/td>((?:\\s*<td><span>[^<]*<\\/span><\\/td>)+)/g;\nlet m;\nlet rowsOnPage = 0;\nwhile ((m = rowRe.exec(html)) !== null) {\n  rowsOnPage++;\n  const rawName = clean(m[2]);\n  const cells = [...m[3].matchAll(/<span>([^<]*)<\\/span>/g)].map(c => clean(c[1]));\n  const [license, , type, statusRaw] = cells;\n  if (!physicianTypes.includes(type)) continue;\n\n  let first = null, middle = null, last = null, suffix = null;\n  if (cfg.name_format === 'last_first') {\n    // Indiana: \"LAST [SUFFIX], FIRST MIDDLE[, SUFFIX]\"\n    const parts = rawName.split(',').map(p => p.trim());\n    const lastTokens = parts[0].split(' ');\n    while (lastTokens.length > 1 && isSuffix(lastTokens[lastTokens.length - 1])) suffix = lastTokens.pop();\n    last = lastTokens.join(' ');\n    const given = (parts[1] ?? '').split(' ').filter(Boolean);\n    first = given[0] ?? null;\n    middle = given.slice(1).join(' ') || null;\n    if (parts[2]) suffix = parts[2];\n  } else {\n    // New Jersey: \"FIRST MIDDLE LAST[, SUFFIX]\"\n    const [main, sfx] = rawName.split(',').map(p => p.trim());\n    const tokens = main.split(' ');\n    while (tokens.length > 1 && isSuffix(tokens[tokens.length - 1])) suffix = tokens.pop();\n    if (sfx) suffix = sfx;\n    const n = Math.min(lastWords, tokens.length);\n    last = tokens.slice(-n).join(' ');\n    first = tokens.length > n ? tokens[0] : null;\n    middle = tokens.slice(1, tokens.length - n).join(' ') || null;\n  }\n\n  if (byNumber) {\n    if (up(license) !== input.license_number) continue;\n  } else {\n    if (up(last) !== up(input.last_name)) continue;\n    if (input.first_name && !up(first).startsWith(up(input.first_name))) continue;\n  }\n\n  let city = null, addrState = null, zip = null;\n  if (cfg.name_format === 'last_first') {\n    const a = (cells[4] ?? '').match(/^(.*?)\\s+([A-Za-z]{2})\\s+(\\d{5}(?:-?\\d{4})?)$/);\n    if (a) [, city, addrState, zip] = a; else city = cells[4] || null;\n  } else {\n    city = cells[4] || null;\n    addrState = cells[5] || null;\n  }\n\n  records.push({\n    state: input.state,\n    full_name: proper([first, middle, last, suffix].filter(Boolean).join(' ')),\n    first_name: proper(first),\n    middle_name: proper(middle),\n    last_name: proper(last),\n    license_number: license,\n    profession: 'Physician',\n    license_type: type,\n    degree: degreeOf(type),\n    status: normStatus(statusRaw),\n    status_raw: statusRaw,\n    issue_date: null,\n    expiration_date: null,\n    last_renewed_date: null,\n    obtained_by: null,\n    city: proper(city),\n    addr_state: addrState ? addrState.toUpperCase() : null,\n    zip,\n    county: null,\n    discipline: 'unknown',\n    discipline_note: null,\n    source_url: cfg.base + cfg.search_path,\n    source_method: 'search_page',\n    raw: { grid: { name: rawName, cells } },\n    detail_url: cfg.base + 'Details.aspx?result=' + m[1]\n  });\n}\n\nrecords.sort((a, b) =>\n  (a.status === 'Active' ? 0 : 1) - (b.status === 'Active' ? 0 : 1) ||\n  (a.last_name ?? '').localeCompare(b.last_name ?? '') ||\n  (a.first_name ?? '').localeCompare(b.first_name ?? ''));\n\nconst rows = records.slice(0, input.limit).map((r, i) => ({ ...r, fetch_detail: i < 5 }));\nreturn [{ json: { rows, rows_on_page: rowsOnPage, matches_on_page: records.length } }];"
+      }
+    },
+    {
+      "id": "7a040b45-24ff-445f-91af-4df637a9789d",
+      "name": "Any matches?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2860,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "68631eca-6fd3-4086-8c9a-54c8642e6931",
+              "leftValue": "={{ $json.rows }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9d21fcbf-9ffb-4492-bd8d-9626c94e8d5b",
+      "name": "Return no match",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "executeOnce": true,
+      "position": [
+        3080,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: true, results: [], error: null, error_detail: null } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "69bedb13-9fec-479b-a538-1c914cbad6b5",
+      "name": "Split rows",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        3080,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "rows",
+        "options": {}
+      }
+    },
+    {
+      "id": "df2bb6a7-dfa7-4f78-9e48-3ddce10b91a8",
+      "name": "Fetch detail?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3300,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "444c2c9b-9485-4f89-bf3a-85499a2ae584",
+              "leftValue": "={{ $json.fetch_detail }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6b3f988c-7aeb-4d41-9d40-5d256a1ea80f",
+      "name": "Wait 1s before details",
+      "webhookId": "5b1f7a2e-3c4d-4e5f-8a9b-0c1d2e3f4a5b",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "executeOnce": false,
+      "position": [
+        3520,
+        -160
+      ],
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "a1c2e3f4-5b6d-4e7f-8a9b-1c2d3e4f5a6b",
+      "name": "GET detail page",
+      "notes": "Why HTTP: no n8n node exists for state license sites. Batching sends one detail request every 1.1 seconds (at most 5 per lookup).",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "onError": "continueRegularOutput",
+      "position": [
+        3740,
+        -160
+      ],
+      "parameters": {
+        "url": "={{ $json.detail_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LicenseLookupDemo/1.0"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ [].concat($('GET search page').first().json.headers?.['set-cookie'] ?? []).map(c => String(c).split(';')[0]).join('; ') }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 20000
+        }
+      }
+    },
+    {
+      "id": "b2d3f4a5-6c7e-4f8a-9b0c-2d3e4f5a6b7c",
+      "name": "Any detail blocked?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3960,
+        -160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c3e4f5a6-7d8f-4a9b-8c1d-3e4f5a6b7c8d",
+              "leftValue": "={{ $('GET detail page').all().some(r => r.json.statusCode === 403 || /challenge-platform|cf-chl|Just a moment\\.\\.\\.|Attention Required|g-recaptcha|hcaptcha|cf-turnstile/i.test(String(r.json.data ?? ''))) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d4f5a6b7-8e9a-4b1c-9d2e-4f5a6b7c8d9e",
+      "name": "Route detail by state",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        4180,
+        -60
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e5a6b7c8-9f1b-4c2d-8e3f-5a6b7c8d9e1f",
+                    "leftValue": "={{ $('Check input').first().json.state }}",
+                    "rightValue": "IN",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "IN"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f6b7c8d9-1a2c-4d3e-9f4a-6b7c8d9e1f2a",
+                    "leftValue": "={{ $('Check input').first().json.state }}",
+                    "rightValue": "NJ",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "NJ"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a7c8d9e1-2b3d-4e4f-8a5b-7c8d9e1f2a3b",
+      "name": "Read IN detail",
+      "notes": "Indiana detail-page field IDs (confirmed on 3 records, 2026-12-01).",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        4400,
+        -160
+      ],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "sourceData": "json",
+        "dataPropertyName": "data",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "d_full_name",
+              "cssSelector": "span#_ctl27__ctl1_full_name",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_city_line",
+              "cssSelector": "span#_ctl32__ctl1_addr_line_4",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_county",
+              "cssSelector": "span#_ctl32__ctl1_county",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_license_no",
+              "cssSelector": "span#_ctl37__ctl1_license_no",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_license_type",
+              "cssSelector": "span#_ctl37__ctl1_license_type",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_status",
+              "cssSelector": "span#_ctl37__ctl1_status",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_issue",
+              "cssSelector": "span#_ctl37__ctl1_issue_date",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_expiry",
+              "cssSelector": "span#_ctl37__ctl1_expiry",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_renewed",
+              "cssSelector": "span#_ctl37__ctl1_last_ren",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_obtained_by",
+              "cssSelector": "span#_ctl37__ctl1_obtained_by",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_page_text",
+              "cssSelector": "body",
+              "returnValue": "text"
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": true
+        }
+      }
+    },
+    {
+      "id": "b8d9e1f2-3c4e-4f5a-9b6c-8d9e1f2a3b4c",
+      "name": "Read NJ detail",
+      "notes": "New Jersey detail-page field IDs differ from Indiana's (confirmed on 2 records, 2026-12-01).",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        4400,
+        40
+      ],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "sourceData": "json",
+        "dataPropertyName": "data",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "d_full_name",
+              "cssSelector": "span#full_name",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_city",
+              "cssSelector": "span#addr_city",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_addr_state",
+              "cssSelector": "span#addr_state",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_license_no",
+              "cssSelector": "span#license_no",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_license_type",
+              "cssSelector": "span#license_type",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_status",
+              "cssSelector": "span#sec_lic_status",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_change_reason",
+              "cssSelector": "span#changeReason",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_issue",
+              "cssSelector": "span#issue",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_expiry",
+              "cssSelector": "span#expiration_date",
+              "returnValue": "text"
+            },
+            {
+              "key": "d_page_text",
+              "cssSelector": "body",
+              "returnValue": "text"
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": true
+        }
+      }
+    },
+    {
+      "id": "c9e1f2a3-4d5f-4a6b-8c7d-9e1f2a3b4c5d",
+      "name": "Add detail fields",
+      "notes": "Adds detail-page dates, method, county and discipline to the grid record. Indiana discipline comes from the Litigation Information section; New Jersey from the Board Action line.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4620,
+        -60
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ {\n  ...$('Split rows').item.json,\n  issue_date: $json.d_issue ? DateTime.fromFormat($json.d_issue, 'M/d/yyyy').toISODate() : null,\n  expiration_date: $json.d_expiry ? DateTime.fromFormat($json.d_expiry, 'M/d/yyyy').toISODate() : null,\n  last_renewed_date: $json.d_renewed ? DateTime.fromFormat($json.d_renewed, 'M/d/yyyy').toISODate() : null,\n  obtained_by: $json.d_obtained_by || null,\n  county: $json.d_county || null,\n  discipline: /Board Action:\\s*YES/i.test($json.d_page_text ?? '') ? 'yes' : /NO Board Actions/i.test($json.d_page_text ?? '') ? 'no' : !/litigation information/i.test($json.d_page_text ?? '') ? 'unknown' : String($json.d_page_text).split(/litigation information/i)[1].split(/related licenses/i)[0].replace(/[\\s-]/g, '') === '' ? 'no' : 'yes',\n  discipline_note: $json.d_change_reason ? 'Status change reason: ' + $json.d_change_reason : (/litigation information/i.test($json.d_page_text ?? '') && String($json.d_page_text).split(/litigation information/i)[1].split(/related licenses/i)[0].replace(/[\\s-]/g, '') !== '') ? String($json.d_page_text).split(/litigation information/i)[1].split(/related licenses/i)[0].trim().slice(0, 300) : null,\n  raw: { grid: $('Split rows').item.json.raw.grid, detail: Object.fromEntries(Object.entries($json).filter(([k]) => k !== 'd_page_text')) }\n} }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "d1f2a3b4-5e6a-4b7c-9d8e-1f2a3b4c5d6e",
+      "name": "Collect records",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4840,
+        0
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "e2a3b4c5-6f7b-4c8d-8e9f-2a3b4c5d6e7f",
+      "name": "Collect results",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        5060,
+        0
+      ],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "results",
+        "include": "allFieldsExcept",
+        "fieldsToExclude": "fetch_detail, detail_url",
+        "options": {}
+      }
+    },
+    {
+      "id": "f3b4c5d6-7a8c-4d9e-9f1a-3b4c5d6e7f8a",
+      "name": "Return results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "executeOnce": true,
+      "position": [
+        5280,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: true, results: $json.results, error: null, error_detail: null } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a4c5d6e7-8b9d-4e1f-8a2b-4c5d6e7f8a9b",
+      "name": "Return blocked",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "executeOnce": true,
+      "position": [
+        2420,
+        -400
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: false, results: [], error: 'blocked', error_detail: 'Challenge or block page at step \"' + $prevNode.name + '\" (HTTP ' + ($json.statusCode ?? 'n/a') + '). Stopped without retrying.' } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "b5d6e7f8-9c1e-4f2a-9b3c-5d6e7f8a9b1c",
+      "name": "Return source error",
+      "notes": "No response, HTTP 429 or 5xx means source_down. Any other unexpected page means the site changed: parse_failed.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "executeOnce": true,
+      "position": [
+        2420,
+        400
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { ok: false, results: [], error: (!$json.statusCode || $json.statusCode >= 500 || $json.statusCode === 429) ? 'source_down' : 'parse_failed', error_detail: ($json.statusCode ? 'Unexpected HTTP ' + $json.statusCode : 'No response' + ($json.error ? ' (' + ($json.error.message ?? $json.error) + ')' : '')) + ' at step \"' + $prevNode.name + '\"' } }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Check input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check input": {
+      "main": [
+        [
+          {
+            "node": "Input OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input OK?": {
+      "main": [
+        [
+          {
+            "node": "GET search page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return bad_input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET search page": {
+      "main": [
+        [
+          {
+            "node": "Check search page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check search page": {
+      "main": [
+        [
+          {
+            "node": "Return blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read form tokens",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return source error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read form tokens": {
+      "main": [
+        [
+          {
+            "node": "Wait 1s before search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1s before search": {
+      "main": [
+        [
+          {
+            "node": "POST search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST search": {
+      "main": [
+        [
+          {
+            "node": "Check search post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check search post": {
+      "main": [
+        [
+          {
+            "node": "Return blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 1s before results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return source error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 1s before results": {
+      "main": [
+        [
+          {
+            "node": "GET results page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET results page": {
+      "main": [
+        [
+          {
+            "node": "Check results page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check results page": {
+      "main": [
+        [
+          {
+            "node": "Return blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Parse results grid",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return source error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse results grid": {
+      "main": [
+        [
+          {
+            "node": "Any matches?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any matches?": {
+      "main": [
+        [
+          {
+            "node": "Split rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return no match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split rows": {
+      "main": [
+        [
+          {
+            "node": "Fetch detail?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch detail?": {
+      "main": [
+        [
+          {
+            "node": "Wait 1s before details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Collect records",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wait 1s before details": {
+      "main": [
+        [
+          {
+            "node": "GET detail page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET detail page": {
+      "main": [
+        [
+          {
+            "node": "Any detail blocked?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any detail blocked?": {
+      "main": [
+        [
+          {
+            "node": "Return blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route detail by state",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route detail by state": {
+      "main": [
+        [
+          {
+            "node": "Read IN detail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read NJ detail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read IN detail": {
+      "main": [
+        [
+          {
+            "node": "Add detail fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read NJ detail": {
+      "main": [
+        [
+          {
+            "node": "Add detail fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add detail fields": {
+      "main": [
+        [
+          {
+            "node": "Collect records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect records": {
+      "main": [
+        [
+          {
+            "node": "Collect results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect results": {
+      "main": [
+        [
+          {
+            "node": "Return results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {
+    "source": "n8n workflow YOUR-MYLICENSE-ADAPTER-WORKFLOW-ID, exported 2026-12-01",
+    "credentials": "stripped (this adapter uses none)"
+  }
+}

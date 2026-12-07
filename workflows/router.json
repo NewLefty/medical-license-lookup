@@ -1,0 +1,1616 @@
+{
+  "name": "License Lookup: Router",
+  "nodes": [
+    {
+      "id": "500f4b30-7c8c-4efe-a629-85fc44fdcea5",
+      "name": "Webhook",
+      "webhookId": "c45bd269-7376-48e2-b172-00721a19ba62",
+      "notes": "Called by the Supabase trigger on every new lookups row. Header Auth rejects any request without the shared secret (403). Replies right away so Supabase does not wait.",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "license-lookup-router",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "7951fabe-cb0e-46b6-998b-e151289802ae",
+      "name": "Valid Lookup?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bf24d625-c659-4ecc-a69b-c9a014982f93",
+              "leftValue": "={{ $json.body.type }}",
+              "rightValue": "INSERT",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "aee1a56e-878a-4860-adcc-37738cedd99f",
+              "leftValue": "={{ $json.body.record.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "3772cfc9-2ff8-4073-8d06-40d076d8cfe0",
+      "name": "Mark Searching",
+      "notes": "Why HTTP: the Supabase node sends the key as a Bearer token, which Supabase's new secret keys do not accept; PostgREST over HTTP takes it in the apikey header. Also claims the row only while it is still queued, so a repeat call does nothing, and pulls the state's adapter in the same request.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://YOUR-PROJECT-REF.supabase.co/rest/v1/lookups?id=eq.{{ $json.body.record.id }}&status=eq.queued&select=id,state,first_name,last_name,license_number,city,states(name,adapter,live)",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"status\": \"searching\"}",
+        "options": {}
+      }
+    },
+    {
+      "id": "303b4c5b-5fde-405f-abd7-f885f9a6951f",
+      "name": "Claimed?",
+      "notes": "False when the lookup was already picked up (not queued any more). Nothing else to do then.",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "478b74b4-4f13-4364-a90b-348d4ae5a66a",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "bc8884a5-fe91-487c-9f9e-f1658c65a1b0",
+      "name": "Route by Adapter",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Not live",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "d9a710ef-1d6f-4c27-84f4-52e7aa9aca29",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "false",
+                      "singleValue": true
+                    },
+                    "leftValue": "={{ $json.states.live }}",
+                    "rightValue": ""
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "socrata",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "c931623d-085c-47dc-a93f-db8c27982450",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.states.adapter }}",
+                    "rightValue": "socrata"
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "mylicense",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "266d20da-e7b7-4d75-8ece-a606a9164e2a",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.states.adapter }}",
+                    "rightValue": "mylicense"
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "ca_dca",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "71f7de03-3846-45a2-8476-4bd1ed0d113e",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.states.adapter }}",
+                    "rightValue": "ca_dca"
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "fl_mqa",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "e2ce5842-6bf8-41fb-b44b-b94dc66c3f24",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.states.adapter }}",
+                    "rightValue": "fl_mqa"
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "ky",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "86fa874e-cf55-4a0e-bc53-c0cff692b28a",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.states.adapter }}",
+                    "rightValue": "ky"
+                  }
+                ]
+              }
+            },
+            {
+              "outputKey": "ma_borim",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "loose"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "f1e2d3c4-b5a6-4978-8a9b-0c1d2e3f4a5b",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.states.adapter }}",
+                    "rightValue": "ma_borim"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "No adapter"
+        }
+      }
+    },
+    {
+      "id": "00837d30-f85f-4bd5-a3c7-26649045b211",
+      "name": "Run Adapter Socrata",
+      "notes": "Calls License Lookup: Adapter Socrata (TX, IL, WA, CO, CT).",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        1160,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YOUR-SOCRATA-ADAPTER-WORKFLOW-ID",
+          "mode": "list",
+          "cachedResultName": "License Lookup: Adapter Socrata"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "={{ $json.state }}",
+            "last_name": "={{ $json.last_name ?? '' }}",
+            "first_name": "={{ $json.first_name ?? '' }}",
+            "license_number": "={{ $json.license_number ?? '' }}",
+            "city": "={{ $json.city ?? '' }}",
+            "limit": 25
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "license_number",
+              "displayName": "license_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "cefcf050-f9f4-42c6-9a84-8c3f1cbb7f28",
+      "name": "Run Adapter mylicense",
+      "notes": "Calls License Lookup: Adapter mylicense (IN, NJ).",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        1160,
+        180
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YOUR-MYLICENSE-ADAPTER-WORKFLOW-ID",
+          "mode": "list",
+          "cachedResultName": "License Lookup: Adapter mylicense"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "={{ $json.state }}",
+            "last_name": "={{ $json.last_name ?? '' }}",
+            "first_name": "={{ $json.first_name ?? '' }}",
+            "license_number": "={{ $json.license_number ?? '' }}",
+            "city": "={{ $json.city ?? '' }}",
+            "limit": 25
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "license_number",
+              "displayName": "license_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "74955432-c1a5-477f-aef8-7a20514b6220",
+      "name": "Run Adapter CA DCA",
+      "notes": "Still points at the stub adapter. California is off (live = false), so the Router never reaches this node. Swap in a CA DCA adapter if California comes back.",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        1160,
+        360
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YOUR-STUB-ADAPTER-WORKFLOW-ID",
+          "mode": "list",
+          "cachedResultName": "License Lookup: Adapter Stub"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "={{ $json.state }}",
+            "last_name": "={{ $json.last_name ?? '' }}",
+            "first_name": "={{ $json.first_name ?? '' }}",
+            "license_number": "={{ $json.license_number ?? '' }}",
+            "city": "={{ $json.city ?? '' }}",
+            "limit": 25
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "license_number",
+              "displayName": "license_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "37256124-77f9-4696-8486-1366cec2ed5b",
+      "name": "Run Adapter FL MQA",
+      "notes": "Calls License Lookup: Adapter FL MQA (Florida).",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        1160,
+        540
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YOUR-FL-MQA-ADAPTER-WORKFLOW-ID",
+          "mode": "list",
+          "cachedResultName": "License Lookup: Adapter FL MQA"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "={{ $json.state }}",
+            "last_name": "={{ $json.last_name ?? '' }}",
+            "first_name": "={{ $json.first_name ?? '' }}",
+            "license_number": "={{ $json.license_number ?? '' }}",
+            "city": "={{ $json.city ?? '' }}",
+            "limit": 25
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "license_number",
+              "displayName": "license_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "132aa980-e74c-4726-b603-ba8b83e2a868",
+      "name": "Run Adapter KY",
+      "notes": "Calls License Lookup: Adapter KY (Kentucky).",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        1160,
+        720
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YOUR-KY-ADAPTER-WORKFLOW-ID",
+          "mode": "list",
+          "cachedResultName": "License Lookup: Adapter KY"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "={{ $json.state }}",
+            "last_name": "={{ $json.last_name ?? '' }}",
+            "first_name": "={{ $json.first_name ?? '' }}",
+            "license_number": "={{ $json.license_number ?? '' }}",
+            "city": "={{ $json.city ?? '' }}",
+            "limit": 25
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "license_number",
+              "displayName": "license_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "6a1c0d3e-2b4f-4c8e-9a7d-1e5f3b2c4d60",
+      "name": "Unsupported State",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1160,
+        1100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7b2d1e4f-3c5a-4d9b-8e6f-2a1b3c4d5e61",
+              "name": "error_message",
+              "value": "={{ $json.states?.live === false ? 'This state is not live yet, so the search was not run.' : 'No search adapter is set up for this state yet.' }}",
+              "type": "string"
+            },
+            {
+              "id": "c2d3e4f5-a6b7-4c8d-9e0f-1a2b3c4d5e70",
+              "name": "alert",
+              "value": "={{ $json.states?.live !== false }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8c3e2f5a-4d6b-4eac-9f7a-3b2c4d5e6f72",
+      "name": "Adapter OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9d4f3a6b-5e7c-4fbd-a08b-4c3d5e6f7a83",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "ae5a4b7c-6f8d-4a0e-b19c-5d4e6f7a8b94",
+      "name": "Adapter Crashed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        760
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bf6b5c8d-7a9e-4b1f-82ad-6e5f7a8b9ca5",
+              "name": "error_message",
+              "value": "The search hit an unexpected problem. Try again, and if it keeps happening the state adapter needs a fix.",
+              "type": "string"
+            },
+            {
+              "id": "e4f5a6b7-c8d9-4e0f-9a2b-3c4d5e6f7a92",
+              "name": "alert",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c07c6d9e-8baf-4c2a-93be-7f6a8b9cadb6",
+      "name": "Any Results?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1660,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d18d7eaf-9cb0-4d3b-a4cf-8a7b9cadbec7",
+              "leftValue": "={{ ($json.results || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "e29e8fa0-adc1-4e4b-b5d0-9b8cadbecfd8",
+      "name": "Adapter Failed",
+      "notes": "Turns the adapter's error code into a plain message for the dashboard. The adapter's error_detail stays in this execution's log.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1660,
+        520
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f3af9ab1-bed2-4f5c-86e1-acb9dbecf0e9",
+              "name": "error_message",
+              "value": "={{ ({ blocked: 'The state site blocked the automated search. Check the board site directly.', source_down: 'The state source is not responding right now. Try again in a few minutes.', parse_failed: 'The state site changed and the results could not be read.', bad_input: 'The search details were not accepted. Check the name or license number.' })[$json.error] ?? 'The search failed for an unknown reason.' }}",
+              "type": "string"
+            },
+            {
+              "id": "d3e4f5a6-b7c8-4d9e-8f1a-2b3c4d5e6f81",
+              "name": "alert",
+              "value": "={{ !['blocked', 'source_down', 'bad_input'].includes($json.error) }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "04b0a1c2-cfe3-4f6d-97e1-bdcaecfd01fa",
+      "name": "Save Licenses",
+      "notes": "Why HTTP: one bulk insert of every record in a single request, with the key in the apikey header. The columns list makes Supabase ignore any extra fields an adapter sends. result_rank keeps the adapter's order (1 = first record).",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        1880,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-PROJECT-REF.supabase.co/rest/v1/licenses?columns=lookup_id,result_rank,state,full_name,first_name,middle_name,last_name,license_number,profession,license_type,degree,status,status_raw,issue_date,expiration_date,last_renewed_date,obtained_by,city,addr_state,zip,county,discipline,discipline_note,source_url,source_method,raw",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal, missing=default"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Adapter OK?').first().json.results.slice(0, 25).map((r, i) => ({ ...r, lookup_id: $('Webhook').first().json.body.record.id, result_rank: i + 1 }))) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "15c1b2d3-d0f4-4a7e-a8f2-cedbfd0e120b",
+      "name": "Save Failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2120,
+        420
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "26d2c3e4-e1a5-4b8f-b9a3-dfecae1f231c",
+              "name": "error_message",
+              "value": "Results came back but could not be saved. The state adapter returned data in the wrong format.",
+              "type": "string"
+            },
+            {
+              "id": "f5a6b7c8-d9e0-4f1a-8b3c-4d5e6f7a8ba3",
+              "name": "alert",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "37e3d4f5-f2b6-4c9a-8ab4-e0fdbf2a342d",
+      "name": "Finish Lookup",
+      "notes": "Why HTTP: same apikey header reason as Mark Searching. Sets complete (with a count) or no_match. The database stamps finished_at and duration_ms.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2120,
+        200
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://YOUR-PROJECT-REF.supabase.co/rest/v1/lookups?id=eq.{{ $('Webhook').first().json.body.record.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: $('Adapter OK?').first().json.results.length > 0 ? 'complete' : 'no_match', result_count: Math.min($('Adapter OK?').first().json.results.length, 25) }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "48f4e5a6-a3c7-4dab-9bc5-f1a0c03b453e",
+      "name": "Mark Error",
+      "notes": "Why HTTP: same apikey header reason as Mark Searching. Saves status error and the plain message the dashboard shows.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "alwaysOutputData": true,
+      "position": [
+        2360,
+        640
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://YOUR-PROJECT-REF.supabase.co/rest/v1/lookups?id=eq.{{ $('Webhook').first().json.body.record.id }}&select=id,state,error_message",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ status: 'error', error_message: $json.error_message }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "5905f6b7-b4d8-4ebc-8cd6-02b1d14c564f",
+      "name": "Fail Execution",
+      "notes": "Fails the run on purpose so the ClickConvrt error alert workflow fires.",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        560
+      ],
+      "parameters": {
+        "errorMessage": "=License lookup {{ $('Webhook').first().json.body.record.id }} ({{ $('Webhook').first().json.body.record.state }}) failed: {{ $('Mark Error').first().json.error_message ?? 'see this execution for details' }}"
+      }
+    },
+    {
+      "id": "6a16a7c8-c5e9-4fcd-9de7-13e2c25d6750",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -280
+      ],
+      "parameters": {
+        "width": 780,
+        "height": 300,
+        "content": "## License Lookup: Router\nSupabase calls this webhook when a new lookup row is saved. The Router claims the row (queued to searching), runs the state's adapter, saves the license rows, and sets complete, no_match or error. Every error path marks the lookup error with a plain message. Only real breakages (adapter crash, bad data, a changed state page, a state with no adapter) then fail the run so the ClickConvrt error alert fires. Not live, site down, site blocked and bad input send no alert.\n\n- Secret: Header Auth on the Webhook (x-webhook-secret), same value as the Supabase Vault entry license_router_secret.\n- Supabase writes use the License Lookup: Supabase secret key credential (apikey header).\n- Adapters: Socrata, mylicense, FL MQA, KY and MA BORIM call the real adapters. CA DCA still points at License Lookup: Adapter Stub (California is off).\n- Each saved license gets result_rank, its position in the adapter's list.\n- Spec: _shared/builds/medical-license-lookup/spec.md\n\n**Changes**\n- 2026-12-01: Save result_rank (adapter order) with each license row.\n- 2026-12-01: WP4, wired the real adapters in place of the stub (CA stays on the stub, off).\n- 2026-12-01: Alerts only on real breakages (Donald's call); expected failures stay quiet.\n- 2026-12-01: Added Massachusetts (ma_borim) branch, pointing at the stub.\n- 2026-12-01: Created (WP1)."
+      }
+    },
+    {
+      "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+      "name": "Run Adapter MA BORIM",
+      "notes": "Calls License Lookup: Adapter MA BORIM (Massachusetts).",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        1160,
+        900
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "YOUR-MA-BORIM-ADAPTER-WORKFLOW-ID",
+          "mode": "list",
+          "cachedResultName": "License Lookup: Adapter MA BORIM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "state": "={{ $json.state }}",
+            "last_name": "={{ $json.last_name ?? '' }}",
+            "first_name": "={{ $json.first_name ?? '' }}",
+            "license_number": "={{ $json.license_number ?? '' }}",
+            "city": "={{ $json.city ?? '' }}",
+            "limit": 25
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "license_number",
+              "displayName": "license_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "limit",
+              "displayName": "limit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "a6b7c8d9-e0f1-4a2b-9c4d-5e6f7a8b9cb4",
+      "name": "Real Breakage?",
+      "notes": "Alerts only for real breakages: adapter crash, bad data, a state site whose page changed (parse_failed), or a state with no adapter. Not live, site down, site blocked and bad input still show on the dashboard but send no alert.",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2580,
+        640
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "b7c8d9e0-f1a2-4b3c-8d5e-6f7a8b9cadc5",
+              "leftValue": "={{ ['Unsupported State', 'Adapter Failed', 'Adapter Crashed', 'Save Failed'].some(n => $(n).isExecuted && $(n).first().json.alert === true) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Valid Lookup?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Lookup?": {
+      "main": [
+        [
+          {
+            "node": "Mark Searching",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Mark Searching": {
+      "main": [
+        [
+          {
+            "node": "Claimed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claimed?": {
+      "main": [
+        [
+          {
+            "node": "Route by Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Route by Adapter": {
+      "main": [
+        [
+          {
+            "node": "Unsupported State",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Adapter Socrata",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Adapter mylicense",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Adapter CA DCA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Adapter FL MQA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Adapter KY",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Adapter MA BORIM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unsupported State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Adapter Socrata": {
+      "main": [
+        [
+          {
+            "node": "Adapter OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Adapter Crashed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Adapter mylicense": {
+      "main": [
+        [
+          {
+            "node": "Adapter OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Adapter Crashed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Adapter CA DCA": {
+      "main": [
+        [
+          {
+            "node": "Adapter OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Adapter Crashed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Adapter FL MQA": {
+      "main": [
+        [
+          {
+            "node": "Adapter OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Adapter Crashed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Adapter KY": {
+      "main": [
+        [
+          {
+            "node": "Adapter OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Adapter Crashed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unsupported State": {
+      "main": [
+        [
+          {
+            "node": "Mark Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adapter OK?": {
+      "main": [
+        [
+          {
+            "node": "Any Results?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Adapter Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adapter Crashed": {
+      "main": [
+        [
+          {
+            "node": "Mark Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Results?": {
+      "main": [
+        [
+          {
+            "node": "Save Licenses",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finish Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Adapter Failed": {
+      "main": [
+        [
+          {
+            "node": "Mark Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Licenses": {
+      "main": [
+        [
+          {
+            "node": "Finish Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Failed": {
+      "main": [
+        [
+          {
+            "node": "Mark Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Adapter MA BORIM": {
+      "main": [
+        [
+          {
+            "node": "Adapter OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Adapter Crashed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Error": {
+      "main": [
+        [
+          {
+            "node": "Real Breakage?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Real Breakage?": {
+      "main": [
+        [
+          {
+            "node": "Fail Execution",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "errorWorkflow": "YOUR-ERROR-WORKFLOW-ID",
+    "executionOrder": "v1",
+    "availableInMCP": true
+  }
+}

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>License Lookup Demo</title>
+  <meta name="description" content="Private demo: look up a doctor's license in 10 states from public state sources.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
+  <link rel="preload" href="assets/fonts/Newsreader-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous" defer></script>
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div id="boot" class="boot" role="status">
+    <p id="boot-text">Loading the dashboard...</p>
+  </div>
+
+  <!-- Sign in -->
+  <div id="signin-screen" class="signin" hidden>
+    <main id="main-signin" class="signin__main" tabindex="-1">
+      <div class="signin__card">
+        <img class="signin__mark" src="assets/logo/mark-blue.svg" alt="" width="40" height="40">
+        <p class="eyebrow">License Lookup Demo</p>
+        <h1 class="title">Sign in</h1>
+        <p class="intro">Private demo. Accounts are set up by hand.</p>
+        <form id="signin-form" class="signin__form" novalidate>
+          <div class="field">
+            <label for="signin-email">Email</label>
+            <input class="input" id="signin-email" name="email" type="email" autocomplete="username" required aria-describedby="signin-error">
+          </div>
+          <div class="field">
+            <label for="signin-password">Password</label>
+            <input class="input" id="signin-password" name="password" type="password" autocomplete="current-password" required aria-describedby="signin-error">
+          </div>
+          <p id="signin-error" class="field__error" role="alert"></p>
+          <button class="cta cta--block" id="signin-submit" type="submit">Sign in</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- App -->
+  <div id="app-screen" class="app" hidden>
+    <header class="topbar">
+      <div class="frame topbar__row">
+        <a class="topbar__brand" href="#search">
+          <img src="assets/logo/mark-blue.svg" alt="" width="28" height="28">
+          <span class="topbar__name">License Lookup</span>
+          <span class="tag">Demo</span>
+        </a>
+        <span id="live-indicator" class="live" data-state="connecting">
+          <span class="live__dot" aria-hidden="true"></span>
+          <span id="live-text">Connecting</span>
+        </span>
+        <button class="cta cta--quiet topbar__signout" id="signout" type="button">Sign out</button>
+      </div>
+      <nav class="frame tabs" aria-label="Sections">
+        <a class="tabs__link" href="#search" data-view="search">Search</a>
+        <a class="tabs__link" href="#history" data-view="history">History</a>
+        <a class="tabs__link" href="#states" data-view="states">States</a>
+      </nav>
+    </header>
+
+    <main id="main" class="frame main" tabindex="-1">
+
+      <!-- Search -->
+      <section id="view-search" class="view search" data-view="search" aria-labelledby="search-title">
+        <div class="search__head">
+          <h1 class="title" id="search-title">Look up a <span class="hl">license</span></h1>
+          <p class="intro">Pick a state, then enter a last name or a license number. The other fields are optional. Results usually arrive within a minute.</p>
+        </div>
+
+        <form id="search-form" class="search__form" novalidate>
+          <div class="field field--state">
+            <label for="f-state">State</label>
+            <select class="input select" id="f-state" name="state" required>
+              <option value="">Loading states...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-first">First name</label>
+            <input class="input" id="f-first" name="first_name" type="text" autocomplete="off" maxlength="60" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="f-last">Last name</label>
+            <input class="input" id="f-last" name="last_name" type="text" autocomplete="off" maxlength="60" spellcheck="false" aria-describedby="search-error">
+          </div>
+          <div class="field">
+            <label for="f-license">License number</label>
+            <input class="input" id="f-license" name="license_number" type="text" autocomplete="off" maxlength="40" spellcheck="false" aria-describedby="search-error">
+          </div>
+          <div class="field" id="city-field">
+            <label for="f-city">City</label>
+            <input class="input" id="f-city" name="city" type="text" autocomplete="off" maxlength="60" spellcheck="false">
+          </div>
+          <p id="search-error" class="field__error search__error" role="alert"></p>
+          <div class="search__actions">
+            <button class="cta" id="search-submit" type="submit">Search licenses</button>
+          </div>
+        </form>
+
+        <section class="search__results" aria-labelledby="results-title">
+          <h2 class="section-title" id="results-title">Results</h2>
+          <div id="results"></div>
+        </section>
+
+        <section class="search__tiles" aria-labelledby="tiles-title">
+          <h2 class="section-title" id="tiles-title">Last 7 days</h2>
+          <div id="tiles" class="tiles"></div>
+        </section>
+      </section>
+
+      <!-- History -->
+      <section id="view-history" class="view" data-view="history" aria-labelledby="history-title" hidden>
+        <h1 class="title" id="history-title">History</h1>
+        <p class="intro">Every lookup, newest first. Open a row to see the records it found.</p>
+        <form id="history-filters" class="filters">
+          <div class="field">
+            <label for="h-state">State</label>
+            <select class="input select" id="h-state" name="state">
+              <option value="">All states</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="h-status">Status</label>
+            <select class="input select" id="h-status" name="status">
+              <option value="">All statuses</option>
+              <option value="queued">Queued</option>
+              <option value="searching">Searching</option>
+              <option value="complete">Found</option>
+              <option value="no_match">No match</option>
+              <option value="error">Error</option>
+            </select>
+          </div>
+        </form>
+        <div id="history-list"></div>
+      </section>
+
+      <!-- States -->
+      <section id="view-states" class="view" data-view="states" aria-labelledby="states-title" hidden>
+        <h1 class="title" id="states-title">States</h1>
+        <p class="intro">Where each state's data comes from and what it includes. Every lookup runs on demand against the source listed.</p>
+        <div id="states-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <div class="frame footer__inner">
+      <p class="footer__line">Demo. Data comes from public state sources and may lag the board's live records. Not primary-source verification.</p>
+      <p class="footer__line footer__attr">Illinois license data: the Professional Licensing data set from the Illinois Department of Financial and Professional Regulation, published on <a href="https://data.illinois.gov/d/pzzh-kp68">data.illinois.gov</a> and made available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL)</a>.</p>
+    </div>
+  </footer>
+
+  <dialog id="crm-dialog" class="dialog" aria-labelledby="crm-title">
+    <div class="dialog__panel" id="crm-panel" tabindex="-1">
+      <div class="dialog__head">
+        <h2 class="dialog__title" id="crm-title">Send to HubSpot</h2>
+        <span class="tag">Demo</span>
+        <button class="cta cta--quiet dialog__close" type="button" id="crm-close">Close</button>
+      </div>
+      <div id="crm-body"></div>
+    </div>
+  </dialog>
+
+  <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

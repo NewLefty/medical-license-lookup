@@ -1,0 +1,1288 @@
+{
+  "name": "License Lookup: Adapter FL MQA",
+  "nodes": [
+    {
+      "id": "02d29517-aafd-4b0a-884b-f6ae64e75f90",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "state",
+              "type": "string"
+            },
+            {
+              "name": "last_name",
+              "type": "string"
+            },
+            {
+              "name": "first_name",
+              "type": "string"
+            },
+            {
+              "name": "license_number",
+              "type": "string"
+            },
+            {
+              "name": "city",
+              "type": "string"
+            },
+            {
+              "name": "limit",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1a95002a-6241-43c4-b48a-31d86c566b49",
+      "name": "Clean Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a03b0a51-a5a7-4028-be07-44205d351f4d",
+              "name": "state",
+              "type": "string",
+              "value": "={{ String($json.state ?? '').trim().toUpperCase() }}"
+            },
+            {
+              "id": "32b89c1d-3409-4553-9b60-34281c593c22",
+              "name": "last_name",
+              "type": "string",
+              "value": "={{ String($json.last_name ?? '').trim().replace(/\\s+/g, ' ') }}"
+            },
+            {
+              "id": "f25fef6b-770e-4ecf-82f7-7a6ad7465d90",
+              "name": "first_name",
+              "type": "string",
+              "value": "={{ String($json.first_name ?? '').trim() }}"
+            },
+            {
+              "id": "a0448766-60ea-4720-a1d5-5a09a89eae50",
+              "name": "license_number",
+              "type": "string",
+              "value": "={{ String($json.license_number ?? '').trim().toUpperCase() }}"
+            },
+            {
+              "id": "45697b89-c602-4712-8966-2ad7aef6e000",
+              "name": "city",
+              "type": "string",
+              "value": "={{ String($json.city ?? '').trim() }}"
+            },
+            {
+              "id": "6efb02dd-7235-4cee-b116-619395707660",
+              "name": "limit",
+              "type": "number",
+              "value": "={{ ($json.limit === null || $json.limit === undefined || $json.limit === '') ? 25 : Number($json.limit) }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "37599895-6e3b-4b6f-944e-fb8600119632",
+      "name": "Input Invalid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "or",
+          "conditions": [
+            {
+              "id": "f190a5e6-6f04-450f-a5b5-525dd616bdeb",
+              "leftValue": "={{ $json.last_name + $json.license_number }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "220a0b2c-1e84-47ac-bd6d-cc9795a575a7",
+              "leftValue": "={{ $json.state }}",
+              "rightValue": "FL",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "7a6b6894-caf1-40e2-9208-bce114d18ab7",
+              "leftValue": "={{ $json.last_name }}",
+              "rightValue": "^([A-Za-z][A-Za-z' .-]{0,49})?$",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            },
+            {
+              "id": "b1c7eb96-997b-4a7f-8e19-be6bcc04c7c5",
+              "leftValue": "={{ $json.first_name }}",
+              "rightValue": "^([A-Za-z][A-Za-z' .-]{0,49})?$",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            },
+            {
+              "id": "70c33d0b-2adb-44c3-a9ce-a533668c2566",
+              "leftValue": "={{ $json.city }}",
+              "rightValue": "^([A-Za-z][A-Za-z' .-]{0,49})?$",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            },
+            {
+              "id": "fdaec353-62a4-43ca-b351-a017a11d21c1",
+              "leftValue": "={{ $json.license_number }}",
+              "rightValue": "^([A-Za-z0-9-]{1,20})?$",
+              "operator": {
+                "type": "string",
+                "operation": "notRegex"
+              }
+            },
+            {
+              "id": "afa430d4-8227-4831-bc27-672379d0d346",
+              "leftValue": "={{ Number.isInteger($json.limit) && $json.limit >= 1 && $json.limit <= 200 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7281ff67-1b79-4cca-a88e-d04b69a8e288",
+      "name": "Return Bad Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        700,
+        60
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"ok\": false,\n  \"results\": [],\n  \"error\": \"bad_input\",\n  \"error_detail\": \"Need state FL and a last name or license number. Names and city may use letters, spaces, hyphens, apostrophes and periods. License numbers are letters, digits and hyphens (ME12345, OS1234, or digits only). Limit must be a whole number from 1 to 200.\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "32fa19c7-009d-4adf-80a2-b512dfed523e",
+      "name": "Get Search Page",
+      "notes": "Why HTTP: no Florida MQA node exists. Loads the search form for its anti-forgery token and cookies.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueErrorOutput",
+      "position": [
+        700,
+        320
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://mqa-internet.doh.state.fl.us/MQASearchServices/HealthCareProviders",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LicenseLookupDemo/1.0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "696ef22c-01b0-4f32-a2b3-e9bb3755b00b",
+      "name": "Classify Search Page",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        920,
+        300
+      ],
+      "parameters": {
+        "mode": "rules",
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "parse failed"
+        },
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "blocked",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "0b19853e-1de8-4898-b1e4-23d89f48076b",
+                    "leftValue": "={{ [403, 429].includes($json.statusCode) || /captcha|cf-chl|cf-mitigated|just a moment|access denied|incapsula|are you a robot|challenge-platform|verify you are human/i.test(String($json.data ?? '')) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "source down",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "d6e6283c-f033-4794-85e6-0eb644f0f17d",
+                    "leftValue": "={{ $json.statusCode }}",
+                    "rightValue": 200,
+                    "operator": {
+                      "type": "number",
+                      "operation": "notEquals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "ok",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "c4a43cc0-1a90-47ed-9cb3-cd4764f6cd1e",
+                    "leftValue": "={{ String($json.data ?? '') }}",
+                    "rightValue": "__RequestVerificationToken",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "51b4f4ad-081a-42f2-bb03-7b68d86063dc",
+      "name": "Extract Token",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        420
+      ],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "sourceData": "json",
+        "dataPropertyName": "data",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "token",
+              "cssSelector": "input[name=\"__RequestVerificationToken\"]",
+              "returnValue": "attribute",
+              "attribute": "value",
+              "returnArray": false
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true
+        }
+      }
+    },
+    {
+      "id": "e8a06fbf-5366-4b1f-8655-b709d1cbe9be",
+      "name": "Board Searches",
+      "notes": "One search per board: Board of Medicine (15, Medical Doctor 1501) and Board of Osteopathic Medicine (19, Osteopathic Physician 1901). Codes read from the search form on 2026-12-01.",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1360,
+        420
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7fbac031-8ce7-4146-95ab-45555bf5cf6b",
+              "name": "token",
+              "type": "string",
+              "value": "={{ $json.token }}"
+            },
+            {
+              "id": "9ed66abe-efb6-4ae8-bf50-f2e39f6ff61b",
+              "name": "cookie",
+              "type": "string",
+              "value": "={{ ($('Get Search Page').first().json.headers['set-cookie'] || []).map(c => String(c).split(';')[0]).join('; ') }}"
+            },
+            {
+              "id": "4820ccd8-26d6-4989-a784-30e72d271565",
+              "name": "boards",
+              "type": "array",
+              "value": "={{ [{ board: '15', profession: '1501', prefix: 'ME', label: 'Medical Doctor', degree: 'MD' }, { board: '19', profession: '1901', prefix: 'OS', label: 'Osteopathic Physician', degree: 'DO' }] }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "c63e99df-7d50-4900-af65-bf9a846375fc",
+      "name": "Split Out Boards",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        420
+      ],
+      "parameters": {
+        "fieldToSplitOut": "boards",
+        "include": "allOtherFields",
+        "options": {}
+      }
+    },
+    {
+      "id": "6d4eabb1-495d-48e3-a3d7-db7f85fd7cc5",
+      "name": "Wait Before Search",
+      "webhookId": "930f7297-6789-4527-932c-d698dc673d18",
+      "notes": "Keeps at most 1 request per second to the Florida host.",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1800,
+        420
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 1.1,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "79477fbd-5003-4aa3-aa26-4b6f6d2f3b68",
+      "name": "Search Board",
+      "notes": "Why HTTP: no Florida MQA node exists. Posts the search form once per board, one request per 1.1 seconds. A license number search can return the license page itself instead of a list.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        2020,
+        420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://mqa-internet.doh.state.fl.us/MQASearchServices/HealthCareProviders",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LicenseLookupDemo/1.0"
+            },
+            {
+              "name": "Cookie",
+              "value": "={{ $json.cookie }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "__RequestVerificationToken",
+              "value": "={{ $json.token }}"
+            },
+            {
+              "name": "SearchDto.Board",
+              "value": "={{ $json.boards.board }}"
+            },
+            {
+              "name": "SearchDto.Profession",
+              "value": "={{ $json.boards.profession }}"
+            },
+            {
+              "name": "SearchDto.LicenseNumber",
+              "value": "={{ $('Clean Input').first().json.license_number ? (/^\\d+$/.test($('Clean Input').first().json.license_number) ? $json.boards.prefix : '') + $('Clean Input').first().json.license_number : '' }}"
+            },
+            {
+              "name": "SearchDto.BusinessName",
+              "value": ""
+            },
+            {
+              "name": "SearchDto.LastName",
+              "value": "={{ $('Clean Input').first().json.license_number ? '' : $('Clean Input').first().json.last_name }}"
+            },
+            {
+              "name": "SearchDto.FirstName",
+              "value": "={{ $('Clean Input').first().json.license_number ? '' : $('Clean Input').first().json.first_name }}"
+            },
+            {
+              "name": "SearchDto.City",
+              "value": "={{ $('Clean Input').first().json.license_number ? '' : $('Clean Input').first().json.city }}"
+            },
+            {
+              "name": "SearchDto.County",
+              "value": ""
+            },
+            {
+              "name": "SearchDto.ZipCode",
+              "value": ""
+            },
+            {
+              "name": "SearchDto.LicenseStatus",
+              "value": "ALL"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ca5e247f-6c08-4522-bd29-3d87fc75150e",
+      "name": "Parse Results",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        2240,
+        420
+      ],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "sourceData": "json",
+        "dataPropertyName": "data",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "rowLinks",
+              "cssSelector": "table.table tbody tr td:nth-child(1) a",
+              "returnValue": "attribute",
+              "attribute": "href",
+              "returnArray": true
+            },
+            {
+              "key": "rowLicense",
+              "cssSelector": "table.table tbody tr td:nth-child(1)",
+              "returnValue": "html",
+              "returnArray": true
+            },
+            {
+              "key": "rowName",
+              "cssSelector": "table.table tbody tr td:nth-child(2)",
+              "returnValue": "text",
+              "returnArray": true
+            },
+            {
+              "key": "rowProfession",
+              "cssSelector": "table.table tbody tr td:nth-child(3)",
+              "returnValue": "text",
+              "returnArray": true
+            },
+            {
+              "key": "rowCity",
+              "cssSelector": "table.table tbody tr td:nth-child(4)",
+              "returnValue": "text",
+              "returnArray": true
+            },
+            {
+              "key": "rowStatus",
+              "cssSelector": "table.table tbody tr td:nth-child(5)",
+              "returnValue": "text",
+              "returnArray": true
+            },
+            {
+              "key": "profileLink",
+              "cssSelector": "a[href*=\"Details?LicInd\"]",
+              "returnValue": "attribute",
+              "attribute": "href",
+              "returnArray": false
+            },
+            {
+              "key": "headings",
+              "cssSelector": "h3",
+              "returnValue": "text",
+              "returnArray": true
+            },
+            {
+              "key": "dlHtml",
+              "cssSelector": "dl.dl-horizontal",
+              "returnValue": "html",
+              "returnArray": false
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": true
+        }
+      }
+    },
+    {
+      "id": "3642d799-b79a-4f5a-9853-2692418c8880",
+      "name": "Build Candidates",
+      "notesInFlow": true,
+      "notes": "Why Code: joins the two board searches, splits 'LAST SUFFIX, FIRST MIDDLE' names, and checks each page for a block or layout change. Match, sort and limit sit here too so a no-match search still returns one item (Filter and Limit stop the run at zero items).",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2460,
+        420
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const input = $('Clean Input').first().json;\nconst pages = $('Search Board').all();\nconst boards = $('Split Out Boards').all();\nconst parsed = $input.all();\nconst BLOCK = /captcha|cf-chl|cf-mitigated|just a moment|access denied|incapsula|are you a robot|challenge-platform|verify you are human/i;\nconst ROMAN = /^(ii|iii|iv|v),?$/i;\nconst SUFFIX = /^(jr|sr|ii|iii|iv|v)\\.?$/i;\n\n// Proper-case words the state sends all in capitals or all in lower case. Mixed-case words (McDonald) stay as given.\nconst proper = (s) => String(s ?? '').replace(/\\s+/g, ' ').trim().split(' ')\n  .map((w) => (w !== w.toUpperCase() && w !== w.toLowerCase() ? w\n    : ROMAN.test(w) ? w.toUpperCase()\n    : w.toLowerCase().replace(/(^|[-'])([a-z])/g, (m, p, c) => p + c.toUpperCase())))\n  .join(' ');\n\n// \"LAST SUFFIX, FIRST MIDDLE\" (results list) or \"FIRST MIDDLE LAST\" (license page heading).\nconst splitName = (raw) => {\n  const t = proper(raw);\n  let lastPart;\n  let given;\n  if (t.includes(',')) {\n    lastPart = t.slice(0, t.indexOf(',')).trim();\n    given = t.slice(t.indexOf(',') + 1).trim();\n  } else {\n    const w = t.split(' ');\n    let i = w.length - 1;\n    while (i > 1 && SUFFIX.test(w[i])) i--;\n    lastPart = w.slice(i).join(' ');\n    given = w.slice(0, i).join(' ');\n  }\n  const lastTokens = lastPart.split(' ').filter(Boolean);\n  const suffix = [];\n  while (lastTokens.length > 1 && SUFFIX.test(lastTokens[lastTokens.length - 1])) suffix.unshift(lastTokens.pop());\n  const g = given.split(' ').filter(Boolean);\n  return {\n    first_name: g[0] ?? null,\n    middle_name: g.slice(1).join(' ') || null,\n    last_name: lastTokens.join(' ') || null,\n    full_name: [...g, ...lastTokens, ...suffix].join(' ') || null,\n  };\n};\n\nconst normStatus = (s) => {\n  const t = String(s ?? '').toLowerCase();\n  if (t.includes('revok')) return 'Revoked';\n  if (t.includes('suspen')) return 'Suspended';\n  if (t.includes('probation')) return 'Probation';\n  if (t.includes('delinquent') || t.includes('null and void') || t.includes('expired')) return 'Expired';\n  if (t.includes('inactive') || t.includes('retired')) return 'Inactive';\n  if (t.includes('active')) return 'Active';\n  return 'Other';\n};\nconst ids = (href) => String(href ?? '').match(/LicInd=(\\d+)&(?:amp;)?ProCde=(\\d+)/i) || [];\n\nconst strip = (h) => String(h ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/\\s+/g, ' ').trim();\n// Walk the license page's <dt>/<dd> list in order. A label can have several values; unlabeled rows after \"Address of Record\" are more address lines.\nconst readDl = (html) => {\n  const fields = {};\n  const addr = [];\n  let label = '';\n  let inAddr = false;\n  for (const m of String(html ?? '').matchAll(/<(dt|dd)\\b[^>]*>([\\s\\S]*?)<\\/\\1>/gi)) {\n    const text = strip(m[2]);\n    if (m[1].toLowerCase() === 'dt') {\n      if (text) { label = text; inAddr = /^Address of Record/i.test(text); }\n      continue;\n    }\n    if (inAddr) { if (text) addr.push(text); continue; }\n    if (label && text) fields[label] = fields[label] ? `${fields[label]}; ${text}` : text;\n  }\n  return { fields, addr };\n};\n\nconst rank = { blocked: 3, source_down: 2, parse_failed: 1 };\nlet problem = null;\nconst flag = (p, why) => { if (!problem || rank[p] > rank[problem.p]) problem = { p, why }; };\nconst found = [];\n\npages.forEach((pageItem, i) => {\n  const page = pageItem.json;\n  const p = parsed[i]?.json ?? {};\n  const board = boards[i]?.json.boards ?? {};\n  const html = String(page.data ?? '');\n  if (page.error) return flag('source_down', `Florida search request failed: ${page.error.message ?? page.error}`);\n  if ([403, 429].includes(page.statusCode) || BLOCK.test(html)) return flag('blocked', `Florida MQA returned a challenge or block page (HTTP ${page.statusCode}). Stopped without retrying.`);\n  if (page.statusCode !== 200) return flag('source_down', `Florida search answered HTTP ${page.statusCode}`);\n  if (p.profileLink) {\n    // A license number search that hits one license returns the license page itself.\n    const dl = readDl(p.dlHtml).fields;\n    const status = dl['License Status'] ?? '';\n    const [, licInd, proCde] = ids(p.profileLink);\n    found.push({ board, licInd, proCde, license: dl['License'] || '', name: (p.headings || [])[0] || '', profession: dl['Profession'] || '', city: '', status: status.replace(/\\/\\s*$/, '') });\n  } else if ((p.rowLinks || []).length) {\n    p.rowLinks.forEach((href, r) => {\n      const [, licInd, proCde] = ids(href);\n      found.push({ board, licInd, proCde, license: strip(p.rowLicense?.[r]), name: p.rowName?.[r] || '', profession: p.rowProfession?.[r] || '', city: p.rowCity?.[r] || '', status: p.rowStatus?.[r] || '' });\n    });\n  } else if (!/No records found/i.test(html)) {\n    flag('parse_failed', 'Florida results page did not match the expected layout. The page may have changed.');\n  }\n});\n\nconst lic = input.license_number;\nconst last = input.last_name.toLowerCase();\nconst first = input.first_name.toLowerCase();\nconst city = input.city.toLowerCase();\nconst seen = new Set();\nconst candidates = found\n  .map((c) => ({ ...c, ...splitName(c.name), norm: normStatus(c.status) }))\n  .filter((c) => {\n    if (!c.licInd || seen.has(c.licInd)) return false;\n    seen.add(c.licInd);\n    if (lic) return [lic, (c.board.prefix || '') + lic].includes(c.license.toUpperCase());\n    return (c.last_name || '').toLowerCase() === last\n      && (!first || (c.first_name || '').toLowerCase().startsWith(first))\n      && (!city || c.city.trim().toLowerCase() === city);\n  })\n  .sort((a, b) => (a.norm === 'Active' ? 0 : 1) - (b.norm === 'Active' ? 0 : 1)\n    || (a.last_name || '').localeCompare(b.last_name || '')\n    || (a.first_name || '').localeCompare(b.first_name || ''))\n  .slice(0, input.limit);\n\nreturn [{ json: {\n  status: problem ? problem.p : (candidates.length ? 'found' : 'no_match'),\n  error_detail: problem ? problem.why : null,\n  candidates,\n  targets: candidates.slice(0, 5).map((c) => ({ licInd: c.licInd, proCde: c.proCde })),\n  rows_seen: found.length,\n} }];"
+      }
+    },
+    {
+      "id": "0ba4fe5a-1dfd-43f1-9962-d3f004103e3f",
+      "name": "Route Search",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2680,
+        400
+      ],
+      "parameters": {
+        "mode": "rules",
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "unexpected"
+        },
+        "rules": {
+          "values": [
+            {
+              "renameOutput": true,
+              "outputKey": "blocked",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "e18b5b7f-c862-4418-973c-e8c6015513b5",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "blocked",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "source down",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "cc1a977e-8c67-4d95-89dd-ede89f507540",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "source_down",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "parse failed",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "070fb91e-1e8b-4a53-9f00-524234688c50",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "parse_failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "no match",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "616b651b-2bb6-492c-9222-7bfc6ecb24bb",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "no_match",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "renameOutput": true,
+              "outputKey": "found",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "d7fde368-4001-40fa-a8bc-ebcb090203af",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "found",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4c914776-ba06-4e8e-88e1-61a560dcebd4",
+      "name": "Split Out Targets",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        2920,
+        560
+      ],
+      "parameters": {
+        "fieldToSplitOut": "targets",
+        "include": "noOtherFields",
+        "options": {}
+      }
+    },
+    {
+      "id": "ae784dd6-e71e-4e78-9548-15401352e818",
+      "name": "Wait Before Details",
+      "webhookId": "6593cad4-86d2-49a3-aeaa-8687979c2f79",
+      "notes": "Keeps at most 1 request per second to the Florida host.",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3140,
+        560
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 1.1,
+        "unit": "seconds"
+      }
+    },
+    {
+      "id": "9063f4ca-4f63-4d93-87cd-08823e47fb22",
+      "name": "Get Detail",
+      "notes": "Why HTTP: no Florida MQA node exists. Opens at most 5 license pages (one per 1.1 seconds) for issue date, expiry, address and discipline on file.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        3360,
+        560
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://mqa-internet.doh.state.fl.us/MQASearchServices/HealthCareProviders/LicenseVerification?LicInd={{ $json.licInd }}&ProCde={{ $json.proCde }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "LicenseLookupDemo/1.0"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1100
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "5215ff51-33b8-43a8-94bc-05c85fb4f251",
+      "name": "Parse Detail",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        3580,
+        560
+      ],
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "sourceData": "json",
+        "dataPropertyName": "data",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "dlHtml",
+              "cssSelector": "dl.dl-horizontal",
+              "returnValue": "html",
+              "returnArray": false
+            }
+          ]
+        },
+        "options": {
+          "trimValues": true,
+          "cleanUpText": true
+        }
+      }
+    },
+    {
+      "id": "40d67cf7-63fa-459a-8f4a-37327c63ce97",
+      "name": "Build Records",
+      "notesInFlow": true,
+      "notes": "Why Code: the license page is a list of label/value pairs where the address spans several unlabeled rows. No native node joins those into fields or merges them back into the right search result.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3800,
+        560
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const cands = $('Build Candidates').first().json.candidates;\nconst targets = $('Split Out Targets').all();\nconst pages = $('Get Detail').all();\nconst BLOCK = /captcha|cf-chl|cf-mitigated|just a moment|access denied|incapsula|are you a robot|challenge-platform|verify you are human/i;\nconst ROMAN = /^(ii|iii|iv|v)$/i;\nconst proper = (s) => String(s ?? '').replace(/\\s+/g, ' ').trim().split(' ')\n  .map((w) => (w !== w.toUpperCase() && w !== w.toLowerCase() ? w\n    : ROMAN.test(w) ? w.toUpperCase()\n    : w.toLowerCase().replace(/(^|[-'])([a-z])/g, (m, p, c) => p + c.toUpperCase())))\n  .join(' ');\nconst isoDate = (s) => {\n  const m = String(s ?? '').match(/(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})/);\n  return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : null;\n};\nconst normStatus = (s) => {\n  const t = String(s ?? '').toLowerCase();\n  if (t.includes('revok')) return 'Revoked';\n  if (t.includes('suspen')) return 'Suspended';\n  if (t.includes('probation')) return 'Probation';\n  if (t.includes('delinquent') || t.includes('null and void') || t.includes('expired')) return 'Expired';\n  if (t.includes('inactive') || t.includes('retired')) return 'Inactive';\n  if (t.includes('active')) return 'Active';\n  return 'Other';\n};\n\nconst strip = (h) => String(h ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/\\s+/g, ' ').trim();\n// Walk the license page's <dt>/<dd> list in order. A label can have several values; unlabeled rows after \"Address of Record\" are more address lines.\nconst readDl = (html) => {\n  const fields = {};\n  const addr = [];\n  let label = '';\n  let inAddr = false;\n  for (const m of String(html ?? '').matchAll(/<(dt|dd)\\b[^>]*>([\\s\\S]*?)<\\/\\1>/gi)) {\n    const text = strip(m[2]);\n    if (m[1].toLowerCase() === 'dt') {\n      if (text) { label = text; inAddr = /^Address of Record/i.test(text); }\n      continue;\n    }\n    if (inAddr) { if (text) addr.push(text); continue; }\n    if (label && text) fields[label] = fields[label] ? `${fields[label]}; ${text}` : text;\n  }\n  return { fields, addr };\n};\n\nlet blocked = false;\nconst details = {};\n$input.all().forEach((it, i) => {\n  const page = pages[i]?.json ?? {};\n  if ([403, 429].includes(page.statusCode) || BLOCK.test(String(page.data ?? ''))) blocked = true;\n  const id = targets[i]?.json.licInd;\n  if (id && page.statusCode === 200 && it.json.dlHtml) details[id] = it.json;\n});\n\nconst results = cands.map((c) => {\n  const d = details[c.licInd];\n  const { fields: dl, addr } = d ? readDl(d.dlHtml) : { fields: {}, addr: [] };\n  const get = (re) => { const k = Object.keys(dl).find((x) => re.test(x)); return k ? dl[k] : null; };\n  const statusRaw = String(get(/^License Status/i) ?? c.status ?? '').replace(/\\/\\s*$/, '').trim();\n  const place = addr.map((a) => a.match(/^(.*?),\\s*([A-Z]{2})\\s+(\\d{5})/)).find(Boolean);\n  const disc = String(get(/^Discipline on File/i) ?? '').toLowerCase();\n  const complaint = String(get(/^Public Complaint/i) ?? '').toLowerCase();\n  const notes = [];\n  if (disc === 'yes') notes.push('Discipline on file (see the Discipline/Admin Action tab on the board page)');\n  if (complaint === 'yes') notes.push('Public complaint on file');\n  return {\n    state: 'FL',\n    full_name: c.full_name,\n    first_name: c.first_name,\n    middle_name: c.middle_name,\n    last_name: c.last_name,\n    license_number: c.license || null,\n    profession: 'Physician',\n    license_type: get(/^Profession$/i) || c.board.label || null,\n    degree: c.board.degree || null,\n    status: normStatus(statusRaw),\n    status_raw: statusRaw || null,\n    issue_date: isoDate(get(/Original Issue Date/i)),\n    expiration_date: isoDate(get(/Expiration Date/i)),\n    last_renewed_date: null,\n    obtained_by: null,\n    city: place ? proper(place[1]) : (proper(c.city) || null),\n    addr_state: place ? place[2] : null,\n    zip: place ? place[3] : null,\n    county: null,\n    discipline: disc === 'yes' ? 'yes' : disc === 'no' ? 'no' : 'unknown',\n    discipline_note: notes.join('; ') || null,\n    source_url: `https://mqa-internet.doh.state.fl.us/MQASearchServices/HealthCareProviders/LicenseVerification?LicInd=${c.licInd}&ProCde=${c.proCde}`,\n    source_method: 'search_page',\n    raw: {\n      list: { license: c.license, name: c.name, profession: c.profession, city: c.city, status: c.status },\n      detail: d ? { ...dl, 'Address of Record': addr.join(' | ') || null } : null,\n    },\n  };\n});\n\nreturn [{ json: { blocked, results } }];"
+      }
+    },
+    {
+      "id": "15011203-730b-421f-bd5d-78313ffcb4ea",
+      "name": "Detail Blocked?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4020,
+        560
+      ],
+      "parameters": {
+        "options": {},
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c14ce195-26d1-4fc2-8283-04358c8bfd3a",
+              "leftValue": "={{ $json.blocked }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8a630a33-5fb6-4498-a1c8-5c1df6fb1f2a",
+      "name": "Return Results",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4240,
+        660
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": true,\n  \"results\": {{ JSON.stringify($json.results) }},\n  \"error\": null,\n  \"error_detail\": null\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "cbbfc1ab-2fb6-477b-9e96-b6bfb65dd70a",
+      "name": "Return No Match",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2920,
+        380
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"ok\": true,\n  \"results\": [],\n  \"error\": null,\n  \"error_detail\": null\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "4628acd2-5ef4-4515-a299-88d6cdd0e4ca",
+      "name": "Return Blocked",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2920,
+        -120
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"results\": [],\n  \"error\": \"blocked\",\n  \"error_detail\": {{ JSON.stringify($json.error_detail ?? ('Florida MQA returned a challenge or block page' + ($json.statusCode ? ' (HTTP ' + $json.statusCode + ')' : '') + '. Stopped without retrying.')) }}\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "056eae7a-54f0-4e82-82d8-8eb9b3f3d5fa",
+      "name": "Return Source Down",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2920,
+        40
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"results\": [],\n  \"error\": \"source_down\",\n  \"error_detail\": {{ JSON.stringify($json.error_detail ?? ($json.statusCode ? 'Florida MQA answered HTTP ' + $json.statusCode : 'Could not reach Florida MQA: ' + ($json.error?.message ?? $json.error ?? 'no response'))) }}\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "b7e6ec33-4b39-4bdb-b833-ef0155dca16a",
+      "name": "Return Parse Failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2920,
+        200
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"ok\": false,\n  \"results\": [],\n  \"error\": \"parse_failed\",\n  \"error_detail\": {{ JSON.stringify($json.error_detail ?? 'Florida MQA page loaded but did not look like the search form. The page layout may have changed.') }}\n}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Clean Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Input": {
+      "main": [
+        [
+          {
+            "node": "Input Invalid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Invalid?": {
+      "main": [
+        [
+          {
+            "node": "Return Bad Input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Search Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Search Page": {
+      "main": [
+        [
+          {
+            "node": "Classify Search Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Source Down",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Search Page": {
+      "main": [
+        [
+          {
+            "node": "Return Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Source Down",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Parse Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Token": {
+      "main": [
+        [
+          {
+            "node": "Board Searches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Board Searches": {
+      "main": [
+        [
+          {
+            "node": "Split Out Boards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Boards": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Search": {
+      "main": [
+        [
+          {
+            "node": "Search Board",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Board": {
+      "main": [
+        [
+          {
+            "node": "Parse Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Results": {
+      "main": [
+        [
+          {
+            "node": "Build Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Candidates": {
+      "main": [
+        [
+          {
+            "node": "Route Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Search": {
+      "main": [
+        [
+          {
+            "node": "Return Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Source Down",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Parse Failed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return No Match",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Split Out Targets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Parse Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out Targets": {
+      "main": [
+        [
+          {
+            "node": "Wait Before Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Before Details": {
+      "main": [
+        [
+          {
+            "node": "Get Detail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Detail": {
+      "main": [
+        [
+          {
+            "node": "Parse Detail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Detail": {
+      "main": [
+        [
+          {
+            "node": "Build Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Records": {
+      "main": [
+        [
+          {
+            "node": "Detail Blocked?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detail Blocked?": {
+      "main": [
+        [
+          {
+            "node": "Return Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveManualExecutions": true,
+    "executionOrder": "v1",
+    "availableInMCP": true
+  }
+}
