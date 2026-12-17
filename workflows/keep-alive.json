@@ -55,7 +55,7 @@
       "parameters": {
         "width": 560,
         "height": 300,
-        "content": "## License Lookup: Keep-alive\nReads one row from Supabase states every day so the free project is not paused for inactivity.\n\nWhy daily, not weekly: Supabase's Project Pausing doc (checked 2026-12-01) says free projects with low activity over 7 days get paused and that \"a few user requests to the database each day\" is typically enough. A weekly ping could fall short.\n\nFailures go to the ClickConvrt error alert.\n\n**Changes**\n- 2026-12-01: Created (WP1)."
+        "content": "## License Lookup: Keep-alive\nReads one row from Supabase states every day so the free project is not paused for inactivity.\n\nWhy daily, not weekly: Supabase's Project Pausing doc (checked 2026-12-01) says free projects with low activity over 7 days get paused and that \"a few user requests to the database each day\" is typically enough. A weekly ping could fall short.\n\nFailures go to the shared error alert.\n\n**Changes**\n- 2026-12-01: Created (WP1)."
       }
     }
   ],

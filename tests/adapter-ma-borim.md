@@ -76,4 +76,4 @@ A dashboard search on 2026-12-04 (n8n execution 106574) came back `blocked`. The
 - Reading: the board has started refusing automated clients at its firewall. The adapter behaved as designed (it returned `blocked` after one request and did not retry).
 - Not done, on purpose: posing as a browser (browser User-Agent, copied browser headers) to get past the block. The spec's site rules forbid working around a block.
 - Massachusetts lookups will return "blocked" until the board allows automated access again or gives permission. No change was made to the workflow or to the `states` table.
-- Follow-up, same day: on Donald's call, Massachusetts was set to `live = false` in the `states` table, with a note saying why (`supabase/006_massachusetts_off.sql`). It no longer appears in the dashboard's state picker. The demo runs with 9 live states.
+- Follow-up, same day: on the owner's call, Massachusetts was set to `live = false` in the `states` table, with a note saying why (`supabase/006_massachusetts_off.sql`). It no longer appears in the dashboard's state picker. The demo runs with 9 live states.

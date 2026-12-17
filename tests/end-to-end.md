@@ -132,4 +132,4 @@ The dashboard still needs to sort by `result_rank` (dashboard session).
 
 ## Test rows
 
-These lookups (31 above plus the Indiana retest) and their license records are still in the database, along with the earlier WP1 test rows. Deleting them needs Donald's OK.
+These lookups (31 above plus the Indiana retest) and their license records are still in the database, along with the earlier WP1 test rows. Deleting them needs the owner's OK.

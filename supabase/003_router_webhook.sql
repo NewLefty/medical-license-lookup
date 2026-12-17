@@ -8,7 +8,7 @@
 --
 -- Two Vault entries are used:
 --   license_router_url     the Router's production webhook URL (not secret; set below)
---   license_router_secret  the shared secret, added by Donald in the dashboard
+--   license_router_secret  the shared secret, added by the owner in the dashboard
 --                          (Integrations > Vault > Add new secret)
 -- If either is missing, the lookup stays "queued" and nothing is sent.
 

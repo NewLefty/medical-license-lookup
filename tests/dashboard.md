@@ -6,7 +6,7 @@ Tested 2026-12-01. Live site: https://license-lookup-demo.netlify.app (private, 
 
 ## What was built
 
-- Plain static site: `index.html`, `styles.css`, `app.js`, `config.js`, plus `tokens.css`, fonts and the mark copied from the ClickConvrt design system (v1.4).
+- Plain static site: `index.html`, `styles.css`, `app.js`, `config.js`, plus `tokens.css`, fonts and the mark copied from my own design system (v1.4).
 - supabase-js 2.120.0 from jsDelivr, pinned with an integrity hash so a changed file is refused.
 - `config.js` holds only the project URL and the publishable key. No other keys anywhere in the folder (scanned before each deploy).
 - Screens: Sign in (no sign-up link), Search with live results, History, States. Footer on every screen with the demo disclaimer and the Illinois ODbL attribution.
@@ -16,7 +16,7 @@ Tested 2026-12-01. Live site: https://license-lookup-demo.netlify.app (private, 
 ## How it was tested
 
 1. **Mock data, local preview** (built-in browser, `python3 -m http.server` on port 8787 from `.claude/launch.json` entry `license-lookup-dashboard`). Mock options: `?mock`, `?mock=signedin`, `empty`, `fail`, `nolive`, and `&slow=8` to show the slow state after 8 seconds instead of 2 minutes.
-2. **Real data, deployed site.** Donald signed in himself on the live site in the built-in browser. Searches ran through the real `lookups` table, the database webhook, the n8n Router and back through Realtime. At test time the Router still pointed at the stub adapter (WP4 wires the real ones), so the records are stub records, but every step of the dashboard's own path was real.
+2. **Real data, deployed site.** I signed in on the live site in the built-in browser. Searches ran through the real `lookups` table, the database webhook, the n8n Router and back through Realtime. At test time the Router still pointed at the stub adapter (WP4 wires the real ones), so the records are stub records, but every step of the dashboard's own path was real.
 3. **Signed-out checks** with the publishable key and no login: direct requests to `states`, `lookups` and `licenses` all return "permission denied". Supabase auth settings report sign-ups disabled.
 
 ## Results
@@ -25,7 +25,7 @@ Tested 2026-12-01. Live site: https://license-lookup-demo.netlify.app (private, 
 |---|---|---|---|
 | Sign in | Empty form shows "Enter your email and password." and focuses the empty field | Mock | Pass |
 | Sign in | Wrong password shows "That email and password don't match an account." | Mock | Pass |
-| Sign in | Correct sign-in opens Search | Real (Donald) | Pass |
+| Sign in | Correct sign-in opens Search | Real (the owner) | Pass |
 | Signed out | Live site shows only the sign-in screen; app and data hidden | Real | Pass |
 | Signed out | `?mock=signedin` on the live site still shows sign-in (test mode is local only) | Real | Pass |
 | Signed out | REST requests without a login return "permission denied" on all three tables | Real | Pass |
@@ -75,7 +75,7 @@ Tested 2026-12-01. Live site: https://license-lookup-demo.netlify.app (private, 
 - **City rule is hard-coded:** every state but Washington shows the city field. The `states` table has no column for it. If an adapter changes, update `NO_CITY_STATES` in `app.js`.
 - **History loads 50 at a time** with a Show more button.
 - **Average time** counts finished lookups that have a duration. The database fills the duration, so lookups saved before that trigger existed would be left out.
-- **Each Netlify production deploy uses credits.** Six deploys were made for this build. Donald approved each one after the first two, for the changes in the change log.
+- **Each Netlify production deploy uses credits.** Six deploys were made for this build. The owner approved each one after the first two, for the changes in the change log.
 
 ## Change log
 
@@ -111,7 +111,7 @@ Search-page adapters return their 5 detailed records first, but the dashboard so
 
 ### 2026-12-01: "Send to HubSpot" visual demo
 
-Donald asked for a button that shows how a good result could go to a CRM like HubSpot. **It is visual only. It sends nothing anywhere and saves nothing.**
+The owner asked for a button that shows how a good result could go to a CRM like HubSpot. **It is visual only. It sends nothing anywhere and saves nothing.**
 
 - Every license row (Search results and History's opened rows) has a "Send to HubSpot" text button.
 - It opens a dialog titled "Send to HubSpot" with a "Demo" badge and:

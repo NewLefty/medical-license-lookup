@@ -30,14 +30,14 @@ Each case is a lookup row inserted by hand. Time is `duration_ms`, from "searchi
 | 4 | Adapter crashes | FL, CRASHTEST | error, plain message | error: "The search hit an unexpected problem..." | 431 ms | yes | yes |
 | 5 | State not live | CA, smith | error, not run | error: "This state is not live yet, so the search was not run." | 199 ms | yes | yes |
 | 6 | Adapter returns bad data | KY, BADDATATEST (bad status, date, discipline) | error, no rows saved | error: "Results came back but could not be saved..." | 351 ms | yes | yes |
-| 7 | Search added by a signed-in user (dashboard path) | WA, smith, as Donald's user | complete, 2 rows | complete, 2 rows | 429 ms | no | yes |
+| 7 | Search added by a signed-in user (dashboard path) | WA, smith, as the owner's user | complete, 2 rows | complete, 2 rows | 429 ms | no | yes |
 
 | 8 | Massachusetts (added by the main session as `live = false`, adapter `ma_borim`) | MA, smith | error, not run | error: "This state is not live yet, so the search was not run." | 130 ms | yes | yes |
 | 9 | Recheck after adding the Massachusetts branch | TX, jones | complete, 2 rows | complete, 2 rows | 394 ms | no | yes |
 
 Also seen during testing: three lookups added by a signed-in user from outside this session (most likely the dashboard session): TX match complete (413 ms), IL no match (295 ms), CO forced failure marked error (258 ms). All correct.
 
-### Alerts only on real breakages (changed after the tests above, Donald's call)
+### Alerts only on real breakages (changed after the tests above, the owner's call)
 
 Every failed search still gets `error` and a plain message on the dashboard. Only real breakages send the Telegram alert:
 
@@ -58,7 +58,7 @@ Every failed search still gets `error` and a plain message on the dashboard. Onl
 
 The bad-data alert uses the same filter as the crash case but was not re-run after this change.
 
-The alert for case 3 arrived in the ClickConvrt error alert workflow with the workflow name, the failing node ("Fail Execution"), the lookup ID, state, the plain message, and a link to the run.
+The alert for case 3 arrived in the shared error alert workflow with the workflow name, the failing node ("Fail Execution"), the lookup ID, state, the plain message, and a link to the run.
 
 ## Webhook secret
 
@@ -70,7 +70,7 @@ The alert for case 3 arrived in the ClickConvrt error alert workflow with the wo
 
 ## Security rules (row-level security)
 
-Run inside the database as the `anon` role (signed out) and as the `authenticated` role with Donald's user ID.
+Run inside the database as the `anon` role (signed out) and as the `authenticated` role with the owner's user ID.
 
 | # | Who | Tried | Expected | Got | Pass |
 |---|---|---|---|---|---|
@@ -100,6 +100,6 @@ Runs daily instead of weekly. Supabase's Project Pausing page (checked 2026-12-0
 - **Supabase secret key, not the legacy service role key.** n8n talks to Supabase with the new `sb_secret_` key in the `apikey` header (Supabase docs, checked 2026-12-01: legacy keys keep working until the end of 2026). The n8n credential only works on the Supabase project's domain.
 - **If Supabase itself is down** when the Router tries to save, it can't mark the lookup error. The run fails and the alert fires, and the lookup stays at "searching". The dashboard's "Taking longer than expected" message and Retry button cover that case.
 - **Duplicate calls** do nothing: the Router claims a lookup only while it is still "queued".
-- **Test rows** from this log are still in the database (15 lookups, 8 license rows, including the 3 lookups from the dashboard session). Deleting them needs Donald's OK.
+- **Test rows** from this log are still in the database (15 lookups, 8 license rows, including the 3 lookups from the dashboard session). Deleting them needs the owner's OK.
 - **Two files numbered 004.** `004_trim_router_secret` (WP1) and `004_add_massachusetts` (main session) were both applied, in that order. The numbers clash, but nothing breaks.
 - **WP4** swaps the six "Run Adapter" nodes (Socrata, mylicense, CA DCA, FL MQA, KY, MA BORIM) from the stub to the real adapters. Details in the shared notes file `wp1-foundation.md`.

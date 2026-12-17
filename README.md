@@ -2,9 +2,13 @@
 
 **Portfolio demo, not production.** A demo that looks up a doctor's medical license in 9 states from one private dashboard (10 were built; Massachusetts was switched off on 2026-12-04, see below). Built 2026-12-01 on public state data. It is a demo, not a credentialing product and not primary-source verification.
 
+![License lookup dashboard with a state picker, name and license number fields, and a result for a made-up doctor](docs/images/dashboard.png)
+
+*The dashboard in its local sample-data mode. The name and the figures are made up.*
+
 - **Dashboard:** private, sign-in required, sign-ups off. No login details are published.
 - **Spec:** `spec.md`. **State research:** `state-access-research.md` and `research/`.
-- **Status:** built and tested end to end on 2026-12-01 (31 of 31 lookups across all 10 built states passed). Massachusetts switched off on 2026-12-04, so 9 states are live. See "Test summary" for what is and isn't covered.
+- **Status:** built and tested end to end on 2026-12-01 (31 of 31 lookups across all 10 built states passed). Massachusetts switched off on 2026-12-04, leaving 9 states switched on. **The hosted demo is paused between showings** to stay within Supabase's free plan, and I switch it back on for a live demo. See "Test summary" for what is and isn't covered.
 
 ## Real vs. simulated
 
@@ -52,7 +56,7 @@ Times are from the end-to-end test. License-number and no-match searches are fas
 | Schema and seed | `supabase/001` to `004` |
 | n8n Router | `License Lookup: Router` (export `workflows/router.json`) |
 | n8n adapters | Socrata, mylicense, FL MQA, KY, MA BORIM (exports in `workflows/`) |
-| Keep-alive | `License Lookup: Keep-alive` (`workflows/keep-alive.json`), reads Supabase daily so the free project never pauses |
+| Keep-alive | `License Lookup: Keep-alive` (`workflows/keep-alive.json`), reads Supabase daily to stop the free project pausing for inactivity |
 | Dashboard | `dashboard/`, deployed with the Netlify CLI, not linked to Git |
 | Error alerts | Telegram, only for real breakages (adapter crash, bad data). A state site being down shows a plain message on the dashboard without an alert |
 
@@ -72,7 +76,7 @@ All n8n workflows are in the n8n folder "License Lookup Demo". Keys live only in
 - **Dashboard:** sign-in, signed-out blocking, all screens, empty, error and slow states, phone width. `tests/dashboard.md`.
 - **End to end:** 31 of 31 lookups passed across all 10 states. `tests/end-to-end.md`.
 - **Live dashboard:** two searches typed into the live site on 2026-12-01 with the real adapters: Indiana "Smith" (19 found, 14 s) and Texas "Garcia" (25 found, 1 s). Both worked.
-- **Not yet covered:** confirming that sign-ups are switched off in Supabase (Donald switched it off by hand; not checked from here).
+- **Not yet covered:** confirming that sign-ups are switched off in Supabase (switched off by hand, not rechecked).
 
 ## Known limits
 

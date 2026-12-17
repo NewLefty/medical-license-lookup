@@ -96,7 +96,7 @@ Project: `license-lookup-demo`, ref `YOUR-PROJECT-REF`, region us-west-1, free p
 - `states`: signed-in users can read. Only the service role writes.
 - `lookups`: signed-in users can read all and insert their own (`created_by = auth.uid()`). Only the service role updates.
 - `licenses`: signed-in users can read. Only the service role writes.
-- Public sign-ups turned off. One user (Donald) created by hand.
+- Public sign-ups turned off. One user (the owner) created by hand.
 - Realtime turned on for `lookups` and `licenses`.
 
 ### Keep-alive
@@ -126,7 +126,7 @@ All workflows go in an n8n folder named "License Lookup Demo". Load the n8n-mcp 
 | `License Lookup: Adapter KY` | Kentucky |
 | `License Lookup: Keep-alive` | Weekly Supabase read |
 
-Error alerts: reuse an existing n8n error alert workflow as the error workflow, unless Donald prefers a separate one.
+Error alerts: reuse an existing n8n error alert workflow as the error workflow, unless the owner prefers a separate one.
 
 ### Adapter contract
 
@@ -222,7 +222,7 @@ Steps: GET `Search.aspx`, read `__VIEWSTATE`, `__VIEWSTATEGENERATOR`, `__EVENTVA
 - Lives in `_shared/builds/medical-license-lookup/dashboard/`.
 - Deployed with the Netlify CLI (`netlify deploy --prod --dir dashboard`) to a new site, not linked to Git, so other commits in this repo never trigger Netlify builds.
 - `<meta name="robots" content="noindex">` and a `robots.txt` that disallows all. It's a private demo.
-- Look: the ClickConvrt design system if one exists in the ClickConvrt workspace; otherwise clean and neutral. Follow the `website-standards` skill's accessibility baseline.
+- Look: my existing design system, with an accessibility baseline.
 
 ### Screens
 
@@ -242,7 +242,7 @@ Footer on every screen: "Demo. Data comes from public state sources and may lag 
 
 | WP | What | Depends on | Who | Can run in parallel with |
 |---|---|---|---|---|
-| WP0 | Accounts and one-time setup | none | Donald, with exact clicks from Claude | everything |
+| WP0 | Accounts and one-time setup | none | the owner, with exact clicks from Claude | everything |
 | WP1 | Supabase schema, security, webhook, Router, Keep-alive | WP0 (Supabase project) | Session | WP2a to WP2d, WP3 |
 | WP2a | Socrata adapter (TX, IL, WA, CO, CT) | none | Session | all |
 | WP2b | mylicense adapter (IN, NJ) | none | Session | all |
@@ -253,7 +253,7 @@ Footer on every screen: "Demo. Data comes from public state sources and may lag 
 
 Adapters (WP2) need nothing from Supabase: each is a standalone sub-workflow tested with pinned inputs. That's why they can start right away.
 
-### WP0: Donald's one-time setup
+### WP0: The owner's one-time setup
 
 1. **California key (start first, approval takes time).** Sign up at `iservices.dca.ca.gov`, confirm the email, create an application for the Search API. Justification text will be drafted for you. Keys work only after DCA approves.
 2. **Supabase project.** Create a free project named `license-lookup-demo`. Exact clicks will be provided. Then: Authentication, Providers, turn off "Allow new users to sign up"; Authentication, Users, add your own user.
@@ -303,7 +303,7 @@ _shared/builds/medical-license-lookup/
   README.md                    written in WP4
 ```
 
-Nothing in this folder may contain keys, tokens or passwords. Scan before any commit, and commit only with Donald's go-ahead.
+Nothing in this folder may contain keys, tokens or passwords. Scan before any commit, and commit only with the owner's go-ahead.
 
 ## Decisions made (change any of these if you disagree)
 
@@ -311,5 +311,5 @@ Nothing in this folder may contain keys, tokens or passwords. Scan before any co
 - Database-webhook trigger, with the direct-webhook fallback.
 - Email and password login, sign-ups off, one user.
 - Reuse the existing error alert workflow.
-- ClickConvrt look for the dashboard.
+- My existing design system for the dashboard.
 - California dropped; Massachusetts is the 10th state (2026-12-01).

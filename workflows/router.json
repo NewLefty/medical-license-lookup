@@ -1108,7 +1108,7 @@
     {
       "id": "5905f6b7-b4d8-4ebc-8cd6-02b1d14c564f",
       "name": "Fail Execution",
-      "notes": "Fails the run on purpose so the ClickConvrt error alert workflow fires.",
+      "notes": "Fails the run on purpose so the shared error alert workflow fires.",
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
@@ -1131,7 +1131,7 @@
       "parameters": {
         "width": 780,
         "height": 300,
-        "content": "## License Lookup: Router\nSupabase calls this webhook when a new lookup row is saved. The Router claims the row (queued to searching), runs the state's adapter, saves the license rows, and sets complete, no_match or error. Every error path marks the lookup error with a plain message. Only real breakages (adapter crash, bad data, a changed state page, a state with no adapter) then fail the run so the ClickConvrt error alert fires. Not live, site down, site blocked and bad input send no alert.\n\n- Secret: Header Auth on the Webhook (x-webhook-secret), same value as the Supabase Vault entry license_router_secret.\n- Supabase writes use the License Lookup: Supabase secret key credential (apikey header).\n- Adapters: Socrata, mylicense, FL MQA, KY and MA BORIM call the real adapters. CA DCA still points at License Lookup: Adapter Stub (California is off).\n- Each saved license gets result_rank, its position in the adapter's list.\n- Spec: _shared/builds/medical-license-lookup/spec.md\n\n**Changes**\n- 2026-12-01: Save result_rank (adapter order) with each license row.\n- 2026-12-01: WP4, wired the real adapters in place of the stub (CA stays on the stub, off).\n- 2026-12-01: Alerts only on real breakages (Donald's call); expected failures stay quiet.\n- 2026-12-01: Added Massachusetts (ma_borim) branch, pointing at the stub.\n- 2026-12-01: Created (WP1)."
+        "content": "## License Lookup: Router\nSupabase calls this webhook when a new lookup row is saved. The Router claims the row (queued to searching), runs the state's adapter, saves the license rows, and sets complete, no_match or error. Every error path marks the lookup error with a plain message. Only real breakages (adapter crash, bad data, a changed state page, a state with no adapter) then fail the run so the shared error alert fires. Not live, site down, site blocked and bad input send no alert.\n\n- Secret: Header Auth on the Webhook (x-webhook-secret), same value as the Supabase Vault entry license_router_secret.\n- Supabase writes use the License Lookup: Supabase secret key credential (apikey header).\n- Adapters: Socrata, mylicense, FL MQA, KY and MA BORIM call the real adapters. CA DCA still points at License Lookup: Adapter Stub (California is off).\n- Each saved license gets result_rank, its position in the adapter's list.\n- Spec: _shared/builds/medical-license-lookup/spec.md\n\n**Changes**\n- 2026-12-01: Save result_rank (adapter order) with each license row.\n- 2026-12-01: WP4, wired the real adapters in place of the stub (CA stays on the stub, off).\n- 2026-12-01: Alerts only on real breakages (the owner's call); expected failures stay quiet.\n- 2026-12-01: Added Massachusetts (ma_borim) branch, pointing at the stub.\n- 2026-12-01: Created (WP1)."
       }
     },
     {
