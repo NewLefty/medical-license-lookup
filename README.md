@@ -1,6 +1,6 @@
-# Medical license lookup (portfolio demo)
+# Medical license lookup (portfolio build)
 
-**Portfolio demo, not production.** A demo that looks up a doctor's medical license in 9 states from one private dashboard (10 were built; Massachusetts was switched off on 2026-12-04, see below). Built 2026-12-01 on public state data. It is a demo, not a credentialing product and not primary-source verification.
+**Portfolio build, not production.** A system that looks up a doctor's medical license in 9 states from one private dashboard (10 were built; Massachusetts was switched off on 2026-12-04, see below). Built 2026-12-01 on public state data. It is not a credentialing product and not primary-source verification.
 
 ![License lookup dashboard with a state picker, name and license number fields, and a result for a made-up doctor](docs/images/dashboard.png)
 
@@ -8,7 +8,7 @@
 
 - **Dashboard:** private, sign-in required, sign-ups off. No login details are published.
 - **Spec:** `spec.md`. **State research:** `state-access-research.md` and `research/`.
-- **Status:** built and tested end to end on 2026-12-01 (31 of 31 lookups across all 10 built states passed). Massachusetts switched off on 2026-12-04, leaving 9 states switched on. **The hosted demo is paused between showings** to stay within Supabase's free plan, and I switch it back on for a live demo. See "Test summary" for what is and isn't covered.
+- **Status:** built and tested end to end on 2026-12-01 (31 of 31 lookups across all 10 built states passed). Massachusetts switched off on 2026-12-04, leaving 9 states switched on. **The hosted dashboard is paused between showings** to stay within Supabase's free plan, and I switch it back on for a live run. See "Test summary" for what is and isn't covered.
 
 ## Real vs. simulated
 
@@ -21,7 +21,7 @@
 
 Sign in, pick a state, type a last name (optionally a first name or city) or a license number, and click Search. Within seconds the matching licenses appear: name, license number, type, status, issue and expiry dates, location and a discipline flag, each linking back to the state's own record. Every search is saved to History.
 
-Each result also has a **"Send to HubSpot" button that is a visual mock only.** It opens a dialog marked Demo showing how the record would map to HubSpot contact properties (standard and custom), what a live build would do (match or create the contact by license number and state, add a note with the source link, create a review task when there's discipline or the license isn't active), and a "Needs review" flag. Clicking "Send (demo)" sends nothing, saves nothing and makes no network request (checked live 2026-12-01). There is no HubSpot integration.
+Each result also has a **"Send to HubSpot" button that is a visual mock only.** It opens a dialog marked Sample showing how the record would map to HubSpot contact properties (standard and custom), what a live build would do (match or create the contact by license number and state, add a note with the source link, create a review task when there's discipline or the license isn't active), and a "Needs review" flag. Clicking "Send (preview)" sends nothing, saves nothing and makes no network request (checked live 2026-12-01). There is no HubSpot integration.
 
 ## How it works
 
@@ -52,7 +52,7 @@ Times are from the end-to-end test. License-number and no-match searches are fas
 
 | Part | Where |
 |---|---|
-| Supabase project | `license-lookup-demo`, free plan |
+| Supabase project | `license-lookup`, free plan |
 | Schema and seed | `supabase/001` to `004` |
 | n8n Router | `License Lookup: Router` (export `workflows/router.json`) |
 | n8n adapters | Socrata, mylicense, FL MQA, KY, MA BORIM (exports in `workflows/`) |
@@ -60,7 +60,7 @@ Times are from the end-to-end test. License-number and no-match searches are fas
 | Dashboard | `dashboard/`, deployed with the Netlify CLI, not linked to Git |
 | Error alerts | Telegram, only for real breakages (adapter crash, bad data). A state site being down shows a plain message on the dashboard without an alert |
 
-All n8n workflows are in the n8n folder "License Lookup Demo". Keys live only in n8n credentials and Supabase; none are in this folder.
+All n8n workflows are in the n8n folder "License Lookup". Keys live only in n8n credentials and Supabase; none are in this folder.
 
 ## Rules the system follows with state sites
 
@@ -93,12 +93,12 @@ All n8n workflows are in the n8n folder "License Lookup Demo". Keys live only in
 
 1. Create a Supabase project. Run `supabase/001` to `006` in order in the SQL editor (`003` sets up the database webhook; add the secrets `license_router_url` and `license_router_secret` in Supabase Vault first). Create one user under Authentication and switch sign-ups off.
 2. In n8n, import the adapters first, then `workflows/router.json`. In the Router, point each Execute Workflow step at your imported adapter (replacing the `YOUR-...-WORKFLOW-ID` placeholders), add a Header Auth credential with the same secret as Vault on the Webhook node, and a Header Auth credential with your Supabase secret key (`apikey` header) on the HTTP nodes. Replace `YOUR-PROJECT-REF` in the HTTP node URLs, and set the Router's error workflow (Settings) to one of your own in place of `YOUR-ERROR-WORKFLOW-ID`. Activate the Router.
-3. Put your Supabase URL and publishable key in `dashboard/config.js` and your project ref in `dashboard/_headers`, then deploy `dashboard/` to any static host (this demo uses `netlify deploy --prod --dir dashboard`).
+3. Put your Supabase URL and publishable key in `dashboard/config.js` and your project ref in `dashboard/_headers`, then deploy `dashboard/` to any static host (this build uses `netlify deploy --prod --dir dashboard`).
 4. Optional: import `workflows/keep-alive.json` so a free Supabase project doesn't pause.
 
 There is no automated test suite in this repo. Each test run is written up in `tests/`.
 
-## Running a demo
+## Running it
 
 1. Open the dashboard and sign in.
 2. A fast one first: Texas or Illinois, a common surname. Results in about 1.5 s.

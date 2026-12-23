@@ -125,7 +125,7 @@
           "parameters": [
             {
               "name": "User-Agent",
-              "value": "LicenseLookupDemo/1.0"
+              "value": "LicenseLookup/1.0"
             }
           ]
         },
@@ -285,7 +285,7 @@
           "parameters": [
             {
               "name": "User-Agent",
-              "value": "LicenseLookupDemo/1.0"
+              "value": "LicenseLookup/1.0"
             },
             {
               "name": "Cookie",
@@ -499,7 +499,7 @@
           "parameters": [
             {
               "name": "User-Agent",
-              "value": "LicenseLookupDemo/1.0"
+              "value": "LicenseLookup/1.0"
             },
             {
               "name": "Cookie",
@@ -735,7 +735,7 @@
           "parameters": [
             {
               "name": "User-Agent",
-              "value": "LicenseLookupDemo/1.0"
+              "value": "LicenseLookup/1.0"
             },
             {
               "name": "Cookie",

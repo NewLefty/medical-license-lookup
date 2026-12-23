@@ -1,29 +1,29 @@
-# Medical License Lookup Demo: Build Spec
+# Medical License Lookup: Build Spec
 
 Status: spec written 2026-12-01. Nothing built yet.
 Research behind it: `state-access-research.md` and `research/`.
 
 ## What we're building
 
-A demo system that looks up a doctor's license in any of 10 states and shows the result on a private dashboard.
+A system that looks up a doctor's license in any of 10 states and shows the result on a private dashboard.
 
 You sign in, pick a state, type a name (or a license number) and click Search. A minute or less later the matching license records appear: name, license number, type, status, issue and expiry dates, location and a discipline flag, each with a link back to the state board.
 
-This is a demo on public data. It is not a credentialing product and not primary-source verification. The dashboard says so.
+This runs on public data. It is not a credentialing product and not primary-source verification. The dashboard says so.
 
 ## Scope
 
 **In:**
-- 10 states: Texas, Illinois, Washington, Colorado, Connecticut, Indiana, New Jersey, Florida, Kentucky, Massachusetts. (California was dropped on 2026-12-01: its API key needs state approval, and a demo doesn't need it. It stays in `states` with `live = false` and can be added later.)
+- 10 states: Texas, Illinois, Washington, Colorado, Connecticut, Indiana, New Jersey, Florida, Kentucky, Massachusetts. (California was dropped on 2026-12-01: its API key needs state approval, and this build doesn't need it. It stays in `states` with `live = false` and can be added later.)
 - One lookup per search, returning the standard record below.
 - A private dashboard with login, search, live results, history and a states page.
 - Supabase as the database, n8n for the lookups, Netlify for hosting.
 
 **Out:**
-- Enrichment (school, practice, certifications, AI bios). Out of scope for the demo.
+- Enrichment (school, practice, certifications, AI bios). Out of scope.
 - Bulk crawling or nightly copies of state rosters. Every lookup is on demand.
 - States rated Hard or Blocked in the research.
-- Anything client-facing beyond a demo.
+- Anything client-facing beyond this build.
 
 ## How it fits together
 
@@ -78,7 +78,7 @@ Every adapter returns this shape, whatever the state gives back. Dates are `YYYY
 
 ## Supabase
 
-Project: `license-lookup-demo`, ref `YOUR-PROJECT-REF`, region us-west-1, free plan. Created 2026-12-01.
+Project: `license-lookup`, ref `YOUR-PROJECT-REF`, region us-west-1, free plan. Created 2026-12-01.
 
 ### Tables
 
@@ -105,7 +105,7 @@ A weekly n8n schedule reads one row from `states` so the free project never hits
 
 ## n8n
 
-All workflows go in an n8n folder named "License Lookup Demo". Load the n8n-mcp skills before building. Follow the native-node-first rule: the HTML node (CSS selectors) for parsing pages, Code nodes only where no node fits, each with a "Why Code:" note.
+All workflows go in an n8n folder named "License Lookup". Load the n8n-mcp skills before building. Follow the native-node-first rule: the HTML node (CSS selectors) for parsing pages, Code nodes only where no node fits, each with a "Why Code:" note.
 
 ### Credentials (stored in n8n only, never in workflow JSON or files)
 
@@ -153,7 +153,7 @@ Matching rules for all adapters: last name exact, case-insensitive; first name, 
 
 - On-demand only. No crawling, no scheduled pulls.
 - At most 1 request per second to any one host. At most 5 detail-page fetches per lookup.
-- User-Agent: `LicenseLookupDemo/1.0`. No personal details in headers or requests.
+- User-Agent: `LicenseLookup/1.0`. No personal details in headers or requests.
 - Never solve, skip or work around a CAPTCHA or bot check. If a challenge page comes back, return `error: "blocked"` and stop.
 - Use only the routes listed below. Where a board's own search site restricts automated access (Texas, Washington), use only its open data set.
 
@@ -191,7 +191,7 @@ Steps: GET `Search.aspx`, read `__VIEWSTATE`, `__VIEWSTATEGENERATOR`, `__EVENTVA
 - Returns license number, type, original and expiration dates, degree, profile status, name, business city and zip. Discipline lives on `GET /search/physician-profiles/{id}`; open at most 5 profiles if the discipline flag is needed, otherwise return `unknown`.
 - Undocumented service and the BORIM terms page couldn't be read (mass.gov blocks automated fetches), so keep traffic minimal: one search request, at most 5 profile requests.
 
-### California DCA API adapter (dropped from the demo, kept for reference)
+### California DCA API adapter (dropped from the build, kept for reference)
 
 - Base: `https://iservices.dca.ca.gov/api/search/v1/`, headers `app_id` and `app_key`. The old `search-api.dca.ca.gov` host with basic auth is being retired.
 - Search: `POST /licenseSearchService/getPublicLicenseSearch` with name as "LAST, FIRST", the Medical Board and Osteopathic Board client codes (`8002` and `9001` in earlier testing; confirm against the current spec at `iservices.dca.ca.gov/swagger/spec/search.json`).
@@ -221,7 +221,7 @@ Steps: GET `Search.aspx`, read `__VIEWSTATE`, `__VIEWSTATEGENERATOR`, `__EVENTVA
 - `config.js` holds only the Supabase project URL and its public (publishable/anon) key. That key is meant to be public; row-level security protects the data. No other keys in the site.
 - Lives in `_shared/builds/medical-license-lookup/dashboard/`.
 - Deployed with the Netlify CLI (`netlify deploy --prod --dir dashboard`) to a new site, not linked to Git, so other commits in this repo never trigger Netlify builds.
-- `<meta name="robots" content="noindex">` and a `robots.txt` that disallows all. It's a private demo.
+- `<meta name="robots" content="noindex">` and a `robots.txt` that disallows all. It's private.
 - Look: my existing design system, with an accessibility baseline.
 
 ### Screens
@@ -234,9 +234,9 @@ Steps: GET `Search.aspx`, read `__VIEWSTATE`, `__VIEWSTATEGENERATOR`, `__EVENTVA
    - "No match" and "error" states get plain-language messages. If a lookup sits at "searching" for over 2 minutes, show "Taking longer than expected" and a Retry button (Retry inserts a fresh lookup with the same inputs).
    - Summary tiles: lookups this week, matches found, average time. Computed from `lookups`.
 3. **History.** Every past lookup, newest first, filterable by state and status. Click a row to expand its license records.
-4. **States.** The 10 states from `states`: source label, method (open data, official API, search page), fields available, and notes. Good for explaining the system in a demo.
+4. **States.** The 10 states from `states`: source label, method (open data, official API, search page), fields available, and notes. Good for explaining the system.
 
-Footer on every screen: "Demo. Data comes from public state sources and may lag the board's live records. Not primary-source verification." Plus the Illinois ODbL attribution.
+Footer on every screen: "Data comes from public state sources and may lag the board's live records. Not primary-source verification." Plus the Illinois ODbL attribution.
 
 ## Work packages
 
@@ -256,8 +256,8 @@ Adapters (WP2) need nothing from Supabase: each is a standalone sub-workflow tes
 ### WP0: The owner's one-time setup
 
 1. **California key (start first, approval takes time).** Sign up at `iservices.dca.ca.gov`, confirm the email, create an application for the Search API. Justification text will be drafted for you. Keys work only after DCA approves.
-2. **Supabase project.** Create a free project named `license-lookup-demo`. Exact clicks will be provided. Then: Authentication, Providers, turn off "Allow new users to sign up"; Authentication, Users, add your own user.
-3. **Netlify.** Confirm the Netlify CLI is logged in to your account, and approve creating one new site named `license-lookup-demo`.
+2. **Supabase project.** Create a free project named `license-lookup`. Exact clicks will be provided. Then: Authentication, Providers, turn off "Allow new users to sign up"; Authentication, Users, add your own user.
+3. **Netlify.** Confirm the Netlify CLI is logged in to your account, and approve creating one new site named `license-lookup`.
 
 No paid plans needed. Supabase free, Netlify's existing account, n8n self-hosted.
 
@@ -286,7 +286,7 @@ Each adapter session:
 - Wire all adapters into the Router.
 - End-to-end test from the dashboard: for each state, one match, one license-number search, one no-match. Record times.
 - Write `README.md` for this folder: what it is, how it works, test log, known limits.
-- Only after tests pass: update `_shared/claims.md` with an accurate line, labeled as a demo build on public data.
+- Only after tests pass: update `_shared/claims.md` with an accurate line, labeled as a build on public data.
 - Done when: all 10 states pass end to end from the deployed dashboard.
 
 ## File layout

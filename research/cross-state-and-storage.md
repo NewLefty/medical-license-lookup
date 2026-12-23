@@ -154,7 +154,7 @@ Sources: https://www.npdb.hrsa.gov/topNavigation/aboutUs.jsp , https://www.npdb.
 | CMS Doctors and Clinicians | Free | CSV yes; query API blocked to curl today | No | No | No | No |
 | NPDB | $2.50 per practitioner per year | Eligible entities only | No | No | Yes (confidential) | Yes, for eligible entities |
 
-Plain-language rule: NPPES tells you which states a doctor says they are licensed in. It does not prove the license is real, active or clean. For primary-source verification you need either each state board's own lookup or a paid primary-source-equivalent service like FSMB PDC (for sanctions, and check with the accreditor for license verification). Demos built on NPPES alone must be labeled as discovery tools, not verification.
+Plain-language rule: NPPES tells you which states a doctor says they are licensed in. It does not prove the license is real, active or clean. For primary-source verification you need either each state board's own lookup or a paid primary-source-equivalent service like FSMB PDC (for sanctions, and check with the accreditor for license verification). Builds on NPPES alone must be labeled as discovery tools, not verification.
 
 ---
 
@@ -186,7 +186,7 @@ Source: https://airtable.com/pricing (read 2026-12-01)
 | Enterprise Scale | Contact sales | 500,000 | 1,000 GB | 500,000 | Unlimited |
 
 - At record or attachment limits you can keep using bases but cannot add more until you upgrade (pricing FAQ via WebFetch).
-- Fit for this project: the Free plan's 1,000 records and 1,000 API calls per month rule it out for anything beyond a tiny demo. Team works for up to 50,000 physicians per base and 100,000 calls per month, with the 5 requests per second per base cap.
+- Fit for this project: the Free plan's 1,000 records and 1,000 API calls per month rule it out for anything beyond a tiny project. Team works for up to 50,000 physicians per base and 100,000 calls per month, with the 5 requests per second per base cap.
 
 ### Supabase
 

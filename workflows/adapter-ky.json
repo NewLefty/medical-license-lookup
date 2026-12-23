@@ -102,7 +102,7 @@
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            { "name": "User-Agent", "value": "LicenseLookupDemo/1.0" }
+            { "name": "User-Agent", "value": "LicenseLookup/1.0" }
           ]
         },
         "options": {

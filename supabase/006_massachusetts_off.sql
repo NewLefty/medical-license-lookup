@@ -1,4 +1,4 @@
--- License Lookup Demo: Massachusetts turned off on 2026-12-04.
+-- License Lookup: Massachusetts turned off on 2026-12-04.
 -- The BORIM search service started answering 403 at its firewall to automated requests
 -- (see tests/adapter-ma-borim.md). The adapter workflow is kept; flip live back to true if access returns.
 

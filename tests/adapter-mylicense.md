@@ -2,7 +2,7 @@
 
 Work package WP2b. Tested 2026-12-01 on the live state sites.
 
-- Adapter workflow: `License Lookup: Adapter mylicense`, n8n ID `YOUR-MYLICENSE-ADAPTER-WORKFLOW-ID`, folder "License Lookup Demo".
+- Adapter workflow: `License Lookup: Adapter mylicense`, n8n ID `YOUR-MYLICENSE-ADAPTER-WORKFLOW-ID`, folder "License Lookup".
 - Test harness: `License Lookup: Test harness mylicense`, n8n ID `PcM67MEMzxTEwQiw`, same folder. It holds the exact inputs for every case below and runs them one at a time with a 2-second pause between lookups. Run it from n8n to repeat these tests.
 - Export: `workflows/adapter-mylicense.json` (no credentials; this adapter uses none).
 - n8n validation: 0 errors. 5 notices, all for the intended "Execute Once" setting on the return nodes, which makes sure the adapter always returns exactly one item.

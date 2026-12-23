@@ -226,7 +226,7 @@
           "parameters": [
             {
               "name": "User-Agent",
-              "value": "LicenseLookupDemo/1.0"
+              "value": "LicenseLookup/1.0"
             },
             {
               "name": "Accept",
@@ -321,7 +321,7 @@
         -260
       ],
       "parameters": {
-        "content": "## License Lookup: Adapter Socrata\nLooks up physician licenses for **TX, IL, WA, CO and CT** in each state's public open data set (Socrata SODA API). Public data, no credentials. One request per lookup, User-Agent LicenseLookupDemo/1.0.\n\n**Inputs** (Define below): state, last_name, first_name, license_number, city, limit (default 25, max 100). When license_number is given the search is by number only. City is ignored for WA (its data set has no address).\n\n**Matching:** last name exact (any case), first name as a prefix, active licenses first, then by last name.\n\n**Returns** one item: ok, results (standard license records), error (null, bad_input, source_down, blocked or parse_failed), error_detail.\n\n**Add a state:** one entry in State Config plus one mapper in Map to Standard Records.\n\n**Changes**\n- 2026-12-01: Built for the License Lookup Demo (WP2a).",
+        "content": "## License Lookup: Adapter Socrata\nLooks up physician licenses for **TX, IL, WA, CO and CT** in each state's public open data set (Socrata SODA API). Public data, no credentials. One request per lookup, User-Agent LicenseLookup/1.0.\n\n**Inputs** (Define below): state, last_name, first_name, license_number, city, limit (default 25, max 100). When license_number is given the search is by number only. City is ignored for WA (its data set has no address).\n\n**Matching:** last name exact (any case), first name as a prefix, active licenses first, then by last name.\n\n**Returns** one item: ok, results (standard license records), error (null, bad_input, source_down, blocked or parse_failed), error_detail.\n\n**Add a state:** one entry in State Config plus one mapper in Map to Standard Records.\n\n**Changes**\n- 2026-12-01: Built for the License Lookup (WP2a).",
         "height": 520,
         "width": 620,
         "color": 4

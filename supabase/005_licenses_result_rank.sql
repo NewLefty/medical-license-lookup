@@ -1,4 +1,4 @@
--- License Lookup Demo: keep each license row's position in the adapter's result list.
+-- License Lookup: keep each license row's position in the adapter's result list.
 -- Applied as migration "005_licenses_result_rank".
 -- Why: search-page adapters (IN, NJ, FL, MA) put the up-to-5 records with full
 -- details first. Without a position, the dashboard's sort scattered them.

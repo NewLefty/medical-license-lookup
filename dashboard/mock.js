@@ -54,7 +54,7 @@ window.LicenseLookupMock = {
       ];
     }
 
-    let user = opts.has('signedin') ? { id: 'mock-user', email: 'demo@example.com' } : null;
+    let user = opts.has('signedin') ? { id: 'mock-user', email: 'user@example.com' } : null;
     const authCbs = [];
     const subs = [];
     const emit = (row) => { if (!opts.has('nolive')) subs.forEach((s) => s.onLookup({ ...row })); };

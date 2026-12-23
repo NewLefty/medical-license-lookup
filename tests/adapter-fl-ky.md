@@ -8,8 +8,8 @@ Counts only. No doctors' names are recorded here.
 
 | Workflow | n8n ID | Folder | Export | Nodes |
 |---|---|---|---|---|
-| License Lookup: Adapter FL MQA | `YOUR-FL-MQA-ADAPTER-WORKFLOW-ID` | License Lookup Demo | `workflows/adapter-fl-mqa.json` | 25 |
-| License Lookup: Adapter KY | `YOUR-KY-ADAPTER-WORKFLOW-ID` | License Lookup Demo | `workflows/adapter-ky.json` | 12 |
+| License Lookup: Adapter FL MQA | `YOUR-FL-MQA-ADAPTER-WORKFLOW-ID` | License Lookup | `workflows/adapter-fl-mqa.json` | 25 |
+| License Lookup: Adapter KY | `YOUR-KY-ADAPTER-WORKFLOW-ID` | License Lookup | `workflows/adapter-ky.json` | 12 |
 
 n8n validation on the final versions: 0 errors, 0 warnings for both. Exports contain no credentials (neither workflow uses any).
 

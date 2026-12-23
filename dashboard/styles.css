@@ -1,4 +1,4 @@
-/* License Lookup Demo. Built on design system tokens (tokens.css, v1.4). */
+/* License Lookup. Built on design system tokens (tokens.css, v1.4). */
 
 @font-face { font-family: 'Newsreader'; src: url('assets/fonts/Newsreader-var-latin.woff2') format('woff2'); font-weight: 200 800; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'Newsreader'; src: url('assets/fonts/Newsreader-var-latin-ext.woff2') format('woff2'); font-weight: 200 800; font-style: normal; font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-017F; }
@@ -213,7 +213,7 @@ button { font: inherit; }
 .state dt { color: var(--cc-muted); font-size: var(--cc-text-caption); padding-top: 1px; }
 .state dd { margin: 0; overflow-wrap: anywhere; }
 
-/* Send to HubSpot demo */
+/* Send to HubSpot preview */
 .mini-btn { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; padding: 0; background: none; border: 0; color: var(--cc-blue); font-family: var(--cc-font-serif); font-size: 15px; font-weight: var(--cc-weight-semibold); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; white-space: nowrap; cursor: pointer; }
 .mini-btn:hover { color: var(--cc-ink); }
 .cell-name .mini-btn { display: flex; }

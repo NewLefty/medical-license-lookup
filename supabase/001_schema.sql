@@ -1,5 +1,5 @@
--- License Lookup Demo: tables, indexes, row-level security, timing trigger, Realtime.
--- Project: license-lookup-demo (ref YOUR-PROJECT-REF). Applied as migration "001_schema".
+-- License Lookup: tables, indexes, row-level security, timing trigger, Realtime.
+-- Project: license-lookup (ref YOUR-PROJECT-REF). Applied as migration "001_schema".
 
 -- ---------------------------------------------------------------------------
 -- states: one row per supported state

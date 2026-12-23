@@ -1,6 +1,6 @@
 # Test log: License Lookup: Adapter Socrata (WP2a)
 
-Tested 2026-12-01 on the self-hosted n8n instance. Workflow ID `YOUR-SOCRATA-ADAPTER-WORKFLOW-ID`, in the n8n folder "License Lookup Demo". Export: `workflows/adapter-socrata.json`.
+Tested 2026-12-01 on the self-hosted n8n instance. Workflow ID `YOUR-SOCRATA-ADAPTER-WORKFLOW-ID`, in the n8n folder "License Lookup". Export: `workflows/adapter-socrata.json`.
 
 **Result: 25 of 25 cases pass.** All 20 required cases (4 per state) pass, plus 5 extra checks. n8n validation: 0 errors, 0 warnings.
 
@@ -63,4 +63,4 @@ One item: `ok`, `results`, `error`, `error_detail`. On success `error` and `erro
 - **Status** is normalized by keyword from the state's own text, which is kept in `status_raw`. Texas uses the registration status plus any license restriction. Statuses such as "Transferred to Compact Physician" (CO), "Military" (WA) and pending or denied applications map to `Other`.
 - **Data freshness:** these are open data copies, not the boards' live systems. Texas and Washington update daily, Illinois weekly. Colorado's newest renewal date in the data was 2026-11-25, so it is current. Connecticut's own metadata says daily (not rechecked here).
 - **Network failures** (timeouts, DNS errors) go to the "Return Source Down" branch after one retry. That branch was checked by n8n validation but not triggered in a live run, since forcing a real outage was not practical.
-- **No Socrata app token.** Socrata throttles calls without a token per IP address and answers 429 when it does (dev.socrata.com/docs/app-tokens, read 2026-12-01). A 429 comes back as `source_down`. For a demo with on-demand lookups this should not be reached. Adding a free token later would need the owner's OK and would be stored only as an n8n credential.
+- **No Socrata app token.** Socrata throttles calls without a token per IP address and answers 429 when it does (dev.socrata.com/docs/app-tokens, read 2026-12-01). A 429 comes back as `source_down`. For a build with on-demand lookups this should not be reached. Adding a free token later would need the owner's OK and would be stored only as an n8n credential.

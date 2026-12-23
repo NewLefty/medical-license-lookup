@@ -1,6 +1,6 @@
 # Test log: Dashboard (WP3)
 
-Tested 2026-12-01. Live site: https://license-lookup-demo.netlify.app (private, sign-in required; not linked to Git). Source: `dashboard/`.
+Tested 2026-12-01. Live site: https://license-lookup.netlify.app (private, sign-in required; not linked to Git). Source: `dashboard/`.
 
 **Result: all checks pass.** Every screen works with real Supabase data on the deployed site, and signed-out visitors can't see the app or the data.
 
@@ -9,7 +9,7 @@ Tested 2026-12-01. Live site: https://license-lookup-demo.netlify.app (private, 
 - Plain static site: `index.html`, `styles.css`, `app.js`, `config.js`, plus `tokens.css`, fonts and the mark copied from my own design system (v1.4).
 - supabase-js 2.120.0 from jsDelivr, pinned with an integrity hash so a changed file is refused.
 - `config.js` holds only the project URL and the publishable key. No other keys anywhere in the folder (scanned before each deploy).
-- Screens: Sign in (no sign-up link), Search with live results, History, States. Footer on every screen with the demo disclaimer and the Illinois ODbL attribution.
+- Screens: Sign in (no sign-up link), Search with live results, History, States. Footer on every screen with the data disclaimer and the Illinois ODbL attribution.
 - noindex meta tag, `robots.txt` that disallows everything, and an `X-Robots-Tag: noindex, nofollow` header from `_headers`. `_headers` also sets a content security policy that only allows the site itself, jsDelivr for the library, and this Supabase project.
 - `mock.js` is local test data. It loads only on localhost with `?mock` in the address and never on the live site (checked).
 
@@ -109,16 +109,16 @@ Search-page adapters return their 5 detailed records first, but the dashboard so
 | Indiana "Smith" searched on the live site: 19 records, rows 1 to 5 have issue dates and discipline, rows 6 to 19 all show "See state record", note shown | Real | Pass |
 | Same lookup opened from History: same order, top 5 dated, other 14 "See state record" | Real | Pass |
 
-### 2026-12-01: "Send to HubSpot" visual demo
+### 2026-12-01: "Send to HubSpot" visual preview
 
 The owner asked for a button that shows how a good result could go to a CRM like HubSpot. **It is visual only. It sends nothing anywhere and saves nothing.**
 
 - Every license row (Search results and History's opened rows) has a "Send to HubSpot" text button.
-- It opens a dialog titled "Send to HubSpot" with a "Demo" badge and:
+- It opens a dialog titled "Send to HubSpot" with a "Sample" badge and:
   - A table, "Dashboard field / HubSpot contact property / Value", filled from that row. First name, last name, city and state go to HubSpot's standard properties (`firstname`, `lastname`, `city`, `state`). License number, license state, license type, status, expiry, discipline and source link go to custom properties (`license_number`, `license_state`, `license_type`, `license_status`, `license_expiration_date`, `license_discipline`, `license_source_url`). Blank values stay blank.
   - A "Needs review" flag when discipline is yes or the status isn't Active.
   - An "In a live build" list: n8n finds the contact by license number and license state and updates it, or creates one. It adds a note with the source link and lookup date, and creates a review task when the record needs review.
-  - A "Send (demo)" button. Clicking it shows: "Demo only. Nothing was sent. In a live build this contact would now be in HubSpot." No fake record IDs or links.
+  - A "Send (preview)" button. Clicking it shows: "Preview only. Nothing was sent. In a live build this contact would now be in HubSpot." No fake record IDs or links.
 - Closes with Esc, the Close button, or a tap outside. Focus goes back to the row's button, and the page behind can't scroll while it's open. On phones it fills the screen and the mapping table stacks.
 - After the first deploy, a reopened dialog kept its old scroll position. That was fixed and redeployed: every dialog now opens at the top.
 
@@ -128,7 +128,7 @@ The owner asked for a button that shows how a good result could go to a CRM like
 | Clean record (Active, discipline no): all 11 values filled, no "Needs review", no review-task line | Real | Pass |
 | Record with discipline yes: "Needs review: Discipline is on file.", "This record would get one." on the review-task line | Real | Pass |
 | Suspended record with discipline: flag lists both reasons | Mock | Pass |
-| "Send (demo)": confirmation text shown, button hidden, network request count 57 before and 57 after the click (no request sent) | Real | Pass |
+| "Send (preview)": confirmation text shown, button hidden, network request count 57 before and 57 after the click (no request sent) | Real | Pass |
 | Esc closes, focus returns to the row's button | Real | Pass |
 | Close button and a tap outside close it, focus returns | Mock and real | Pass |
 | Reopening after scrolling starts at the top (scrolled to 400, reopened at 0) | Real, after fix | Pass |

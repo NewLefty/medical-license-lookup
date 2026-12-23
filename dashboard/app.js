@@ -188,7 +188,7 @@
     els.appScreen.hidden = true;
     els.signinScreen.hidden = false;
     els.skip.setAttribute('href', '#main-signin');
-    document.title = 'Sign in | License Lookup Demo';
+    document.title = 'Sign in | License Lookup';
     els.signinError.textContent = message || '';
     els.signinPassword.value = '';
     els.signinSubmit.disabled = false;
@@ -282,7 +282,7 @@
     document.querySelectorAll('.tabs__link').forEach((a) => {
       if (a.dataset.view === state.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    document.title = `${TITLES[state.view]} | License Lookup Demo`;
+    document.title = `${TITLES[state.view]} | License Lookup`;
     if (moveFocus) {
       if (els.main.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
       els.main.focus({ preventScroll: true });
@@ -527,7 +527,7 @@
     const url = safeUrl(r.source_url);
     const link = url ? `<a class="icon-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Check ${esc(name)} on the state board site (opens in a new tab)">${LINK_ICON}</a>` : '';
     return `<tr>
-      <td class="cell-name" data-label="Name"><span class="name">${esc(name)}</span>${place ? `<span class="sub">${esc(place)}</span>` : ''}<button class="mini-btn" type="button" data-crm="${esc(r.id)}" aria-label="Send ${esc(name)} to HubSpot (demo)">Send to HubSpot</button></td>
+      <td class="cell-name" data-label="Name"><span class="name">${esc(name)}</span>${place ? `<span class="sub">${esc(place)}</span>` : ''}<button class="mini-btn" type="button" data-crm="${esc(r.id)}" aria-label="Send ${esc(name)} to HubSpot (preview)">Send to HubSpot</button></td>
       <td class="nowrap" data-label="State">${esc(r.state)}</td>
       <td class="num nowrap" data-label="License">${esc(r.license_number)}</td>
       <td data-label="Type">${esc(type)}</td>
@@ -774,7 +774,7 @@
   els.historyFilters.addEventListener('change', () => { state.expanded.clear(); loadHistory(true); });
   els.historyFilters.addEventListener('submit', (e) => e.preventDefault());
 
-  /* ---------- Send to HubSpot (visual demo only: no network calls, nothing saved) ---------- */
+  /* ---------- Send to HubSpot (visual preview only: no network calls, nothing saved) ---------- */
 
   const crm = { dialog: $('#crm-dialog'), panel: $('#crm-panel'), body: $('#crm-body'), close: $('#crm-close'), trigger: null };
 
@@ -806,7 +806,7 @@
       ['Source link', 'license_source_url', custom, r.source_url]
     ];
     crm.body.innerHTML = `
-      <p class="dialog__intro">How this result could become a HubSpot contact. This is a demo: nothing is sent.</p>
+      <p class="dialog__intro">How this result could become a HubSpot contact. This is a preview: nothing is sent.</p>
       ${review ? `<p class="dialog__flag"><span class="status status--critical">Needs review</span> <span>${esc(reasons.join(' and ').replace(/^./, (c) => c.toUpperCase()))}.</span></p>` : ''}
       <div class="table-wrap"><table class="table crm-map">
         <thead><tr><th scope="col">Dashboard field</th><th scope="col">HubSpot contact property</th><th scope="col">Value</th></tr></thead>
@@ -823,7 +823,7 @@
         <li class="${review ? 'is-active' : ''}">If discipline is yes or the status isn't Active, it also creates a review task for the contact owner.${review ? ' <strong>This record would get one.</strong>' : ''}</li>
       </ul>
       <div class="dialog__actions" id="crm-actions">
-        <button class="cta" type="button" id="crm-send">Send (demo)</button>
+        <button class="cta" type="button" id="crm-send">Send (preview)</button>
       </div>
       <p class="dialog__done" id="crm-done" role="status"></p>`;
     document.documentElement.classList.add('is-locked');
@@ -847,7 +847,7 @@
   crm.body.addEventListener('click', (e) => {
     if (e.target.id !== 'crm-send') return;
     $('#crm-actions').hidden = true;
-    $('#crm-done').textContent = 'Demo only. Nothing was sent. In a live build this contact would now be in HubSpot.';
+    $('#crm-done').textContent = 'Preview only. Nothing was sent. In a live build this contact would now be in HubSpot.';
     crm.panel.focus();
   });
   document.addEventListener('click', (e) => {

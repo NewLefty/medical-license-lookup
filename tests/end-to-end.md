@@ -63,7 +63,7 @@ All 244 records passed the database's checks for status, degree, discipline, sou
 | WA | complete | 1 | yes | 26.0 s |
 | WA rerun | complete | 1 | yes | 1.1 s |
 
-The first Washington run took 26 seconds. The Supabase call log shows the webhook was delivered at once, so the wait was inside the adapter's call to data.wa.gov. The rerun a minute later took 1.1 seconds, so it looks like a one-off slow reply from the state's open data service, not a pattern. Worth watching during demos.
+The first Washington run took 26 seconds. The Supabase call log shows the webhook was delivered at once, so the wait was inside the adapter's call to data.wa.gov. The rerun a minute later took 1.1 seconds, so it looks like a one-off slow reply from the state's open data service, not a pattern. Worth watching during walkthroughs.
 
 ## Round 3: no-match surname (a made-up name)
 
@@ -107,7 +107,7 @@ No Telegram alerts fired during these tests. The last alert from the Router was 
 
 ## Not covered here
 
-- Searches from the live dashboard (https://license-lookup-demo.netlify.app) against the real adapters. The dashboard session tested the full path with the stub; one search per state from the live site would close the loop.
+- Searches from the live dashboard (https://license-lookup.netlify.app) against the real adapters. The dashboard session tested the full path with the stub; one search per state from the live site would close the loop.
 - First-name and city filters through the Router (each adapter's own test log covers them).
 
 ## 2026-12-01 update: result order saved (result_rank)

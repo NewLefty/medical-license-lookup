@@ -1,4 +1,4 @@
--- License Lookup Demo: the 10 states. Applied as migration "002_seed_states".
+-- License Lookup: the 10 states. Applied as migration "002_seed_states".
 -- Sources and column names come from spec.md and research/ (checked 2026-12-01).
 -- California is live = false until DCA approves the Search API app key.
 

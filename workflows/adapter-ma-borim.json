@@ -181,7 +181,7 @@
           "parameters": [
             {
               "name": "User-Agent",
-              "value": "LicenseLookupDemo/1.0"
+              "value": "LicenseLookup/1.0"
             },
             {
               "name": "Accept",
@@ -423,7 +423,7 @@
           "parameters": [
             {
               "name": "User-Agent",
-              "value": "LicenseLookupDemo/1.0"
+              "value": "LicenseLookup/1.0"
             },
             {
               "name": "Accept",
@@ -603,7 +603,7 @@
         "width": 700,
         "height": 560,
         "color": 4,
-        "content": "## License Lookup: Adapter MA BORIM\nLooks up Massachusetts physician licenses (Physician Full License) through the public JSON service behind **findmydoctor.mass.gov** (Board of Registration in Medicine). No credentials. User-Agent LicenseLookupDemo/1.0.\n\n**Traffic:** one search POST per lookup, then at most 5 profile GETs (one every 1.1 s) for the discipline flag. No retries. A 403 or challenge page returns `blocked` and stops.\n\n**Inputs** (Define below): state (MA), last_name, first_name, license_number, city, limit (default 25, max 100). When license_number is given the search is by number only.\n\n**Matching:** last name exact (any case), first name as a prefix, city exact on the business address. Active first, then by last name.\n\n**Returns** one item: ok, results (standard license records), error (null, bad_input, blocked, source_down or parse_failed), error_detail.\n\n**Discipline:** yes / no from the profile for the first 5 records, unknown for the rest.\n\n**Changes**\n- 2026-12-01: Built for the License Lookup Demo (WP2c)."
+        "content": "## License Lookup: Adapter MA BORIM\nLooks up Massachusetts physician licenses (Physician Full License) through the public JSON service behind **findmydoctor.mass.gov** (Board of Registration in Medicine). No credentials. User-Agent LicenseLookup/1.0.\n\n**Traffic:** one search POST per lookup, then at most 5 profile GETs (one every 1.1 s) for the discipline flag. No retries. A 403 or challenge page returns `blocked` and stops.\n\n**Inputs** (Define below): state (MA), last_name, first_name, license_number, city, limit (default 25, max 100). When license_number is given the search is by number only.\n\n**Matching:** last name exact (any case), first name as a prefix, city exact on the business address. Active first, then by last name.\n\n**Returns** one item: ok, results (standard license records), error (null, bad_input, blocked, source_down or parse_failed), error_detail.\n\n**Discipline:** yes / no from the profile for the first 5 records, unknown for the rest.\n\n**Changes**\n- 2026-12-01: Built for the License Lookup (WP2c)."
       }
     },
     {

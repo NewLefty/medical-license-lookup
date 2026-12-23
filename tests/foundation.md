@@ -1,6 +1,6 @@
 # WP1 Foundation: test log
 
-Tested 2026-12-01 against the live Supabase project `license-lookup-demo` and the n8n instance. Every adapter call went to the stub adapter (`License Lookup: Adapter Stub`), so no state site was contacted. Records are fake ("Stub Doctor One/Two").
+Tested 2026-12-01 against the live Supabase project `license-lookup` and the n8n instance. Every adapter call went to the stub adapter (`License Lookup: Adapter Stub`), so no state site was contacted. Records are fake ("Stub Doctor One/Two").
 
 Result: **all cases pass.**
 

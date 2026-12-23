@@ -1,4 +1,4 @@
--- License Lookup Demo: database webhook from lookups INSERT to the n8n Router.
+-- License Lookup: database webhook from lookups INSERT to the n8n Router.
 -- Applied as migration "003_router_webhook".
 --
 -- This is a Supabase Database Webhook built directly in SQL (same pg_net

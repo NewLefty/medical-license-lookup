@@ -1,6 +1,6 @@
 # Test log: License Lookup: Adapter MA BORIM (WP2c)
 
-Tested 2026-12-01 on the self-hosted n8n instance. Workflow ID `YOUR-MA-BORIM-ADAPTER-WORKFLOW-ID`, in the n8n folder "License Lookup Demo". Export: `workflows/adapter-ma-borim.json`.
+Tested 2026-12-01 on the self-hosted n8n instance. Workflow ID `YOUR-MA-BORIM-ADAPTER-WORKFLOW-ID`, in the n8n folder "License Lookup". Export: `workflows/adapter-ma-borim.json`.
 
 **Result: 11 of 11 cases pass.** All 5 required cases (common surname, license number, no match, malformed input, simulated block page) pass, plus 6 extra checks. n8n validation: 0 errors, 0 warnings.
 
@@ -56,7 +56,7 @@ One item: `ok`, `results`, `error`, `error_detail`. On success `error` and `erro
 - **Dates** arrive as UTC timestamps and are converted to Massachusetts calendar dates.
 - **source_method** is `search_page` to match the Massachusetts row in the `states` table, even though the adapter calls the JSON service behind the page.
 - **No retries.** A timeout or network error returns `source_down` on the first failure, to keep traffic low on an undocumented service.
-- **Terms:** the BORIM terms page could not be read (mass.gov blocks automated fetches), as noted in the research. The adapter sends only what the public page sends, with User-Agent `LicenseLookupDemo/1.0`.
+- **Terms:** the BORIM terms page could not be read (mass.gov blocks automated fetches), as noted in the research. The adapter sends only what the public page sends, with User-Agent `LicenseLookup/1.0`.
 
 ## 2026-12-01: Profile order check (after the Indiana finding)
 
@@ -76,4 +76,4 @@ A dashboard search on 2026-12-04 (n8n execution 106574) came back `blocked`. The
 - Reading: the board has started refusing automated clients at its firewall. The adapter behaved as designed (it returned `blocked` after one request and did not retry).
 - Not done, on purpose: posing as a browser (browser User-Agent, copied browser headers) to get past the block. The spec's site rules forbid working around a block.
 - Massachusetts lookups will return "blocked" until the board allows automated access again or gives permission. No change was made to the workflow or to the `states` table.
-- Follow-up, same day: on the owner's call, Massachusetts was set to `live = false` in the `states` table, with a note saying why (`supabase/006_massachusetts_off.sql`). It no longer appears in the dashboard's state picker. The demo runs with 9 live states.
+- Follow-up, same day: on the owner's call, Massachusetts was set to `live = false` in the `states` table, with a note saying why (`supabase/006_massachusetts_off.sql`). It no longer appears in the dashboard's state picker. It runs with 9 live states.

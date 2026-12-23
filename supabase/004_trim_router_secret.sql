@@ -1,4 +1,4 @@
--- License Lookup Demo: trim whitespace from the Vault values before sending.
+-- License Lookup: trim whitespace from the Vault values before sending.
 -- Applied as migration "004_trim_router_secret".
 -- Why: a secret copied from the terminal (openssl ... | pbcopy) carries a
 -- trailing line break. The Vault keeps it, the n8n credential field drops it,

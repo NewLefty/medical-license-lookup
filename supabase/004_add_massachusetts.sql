@@ -1,4 +1,4 @@
--- License Lookup Demo: Massachusetts replaces California as the 10th state (decided 2026-12-01).
+-- License Lookup: Massachusetts replaces California as the 10th state (decided 2026-12-01).
 -- California stays in the table with live = false. Massachusetts is live = false until its adapter passes tests.
 
 alter table public.states drop constraint if exists states_adapter_check;
@@ -16,5 +16,5 @@ values
    false, null);
 
 update public.states
-set notes = 'Official API. Dropped from the demo on 2026-12-01 (key approval pending); Massachusetts is the 10th state instead.'
+set notes = 'Official API. Dropped from the build on 2026-12-01 (key approval pending); Massachusetts is the 10th state instead.'
 where code = 'CA';
